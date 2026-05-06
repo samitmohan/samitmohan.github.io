@@ -13,22 +13,26 @@ description: "goals"
 - [LLM Architectures](https://sebastianraschka.com/llm-architecture-gallery/): implement all; hand-written notes; git repo
 - [Karpathy zero to hero](https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ) : in torch, cpp, py
 - RAG Campus X Course, Helium Tabs; get profecient at advanced RAG systems, LangGraph, LangChain
-- LLMOps: Read helium tabs, edit blog on it after building small project
-  - [More LLMOps](https://www.youtube.com/playlist?list=PLQxDHpeGU14CG-wDgZDqFdjsWhWqtDGdi)
 - Read Hands on LLMs by Jay
 - [HuggingFaces LLM Course](https://huggingface.co/learn/llm-course/chapter1/1)
-- Fine Tuning helium tabs + small project using unsloth
+- Fine Tuning helium tabs and [Smol Handbook](https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook#introduction) + small project using unsloth
 - Clean all blogs
 - Record youtube videos on AI Engineering; one video per week.
+- LLMOps: Read helium tabs, edit blog on it after building small project
+  - [More LLMOps](https://www.youtube.com/playlist?list=PLQxDHpeGU14CG-wDgZDqFdjsWhWqtDGdi)
 - [Modern LLM Batching Dwarkesh video](https://www.youtube.com/watch?v=xmkSf5IS-zw)
+  - Follow with [Scale book](https://huggingface.co/spaces/nanotron/ultrascale-playbook?section=high-level_overview)
 - [LLM Arch Gallery](https://sebastianraschka.com/llm-architecture-gallery/?compare=glm-5-744b%2Cdeepseek-r1)
 - Agents helium tabs + project?
+  - [AI Agents HF Course](https://huggingface.co/learn/agents-course/en/unit0/introduction)
 
 ---
 
 - [Stanford CS336](https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_) with notes
 - [ML Interviews Book](https://huyenchip.com/ml-interviews-book/)
   - [ML Interview Questions](https://aman.ai/primers/ai/interview/)
+- [AI Interview Questions](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions)
+- [ML Interview Questions](https://github.com/amitshekhariitbhu/machine-learning-interview-questions)
 - [ML System Design Stanford](https://stanford-cs329s.github.io/)
 - [System Design](https://bytebytego.com/courses/machine-learning-system-design-interview/)
 - [Research papers to read](https://github.com/dzyim/ilya-sutskever-recommended-reading)
@@ -39,12 +43,13 @@ description: "goals"
 - [UCB Reinforcement Learning](https://www.youtube.com/playlist?list=PLqYmG7hTraZDM-OYHWgPebj2MfCFzFObQ)
 - Read CUDA for DL by Elliot
 - Read GenAI Design book
+- [Striver Sheet](https://takeuforward.org/dsa/strivers-sde-sheet-top-coding-interview-problems)
 
 ## blogs
 
 - Modern LLM Architectures
 - Programming pearls blog
-- CUDA blog 
+- CUDA blog
 - Actually learning LLMs blog
 - Learnings from DDIA
 - Learnings from OS 3 easy pieces
@@ -71,7 +76,7 @@ description: "goals"
 - [Computer Vision](https://www.youtube.com/playlist?list=PL1HdfW5-F8AQlPZCJBq2gNjERTDEAl8v3)
 - [git video (primegan)](https://www.youtube.com/watch?v=rH3zE7VlIMs)
 - [multi-threading interview questions](https://www.youtube.com/watch?v=GHYFTmeIgVw)
-- docker bare metals, kubernetes
+- [docker](https://learnwith.campusx.in/courses/Docker-for-Machine-Learning-68a022773f7a067efc5df47e), kubernetes
 - alice adventures in differentiable wonderland
 - accidental cto
 - functional programming in scala
@@ -85,3 +90,4 @@ description: "goals"
 - [journey to the stack](https://manybutfinite.com/post/journey-to-the-stack/)
 - [singularity](https://web.archive.org/web/20070613184827/http://yudkowsky.net/singularity.html)
 - [prime intellect](https://ia903205.us.archive.org/11/items/prime_intellect/prime_intellect.pdf)
+
