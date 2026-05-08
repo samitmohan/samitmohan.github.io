@@ -540,6 +540,51 @@ Decode is memory-bound. Read 4x less from HBM = up to 4x faster generation. That
 <strong>how is quality measured?</strong> <strong>Perplexity</strong> - how "surprised" the model is by held-out text. Lower = better. 5% increase is invisible to users.
 </div>
 
+### how it works
+
+The simplest version: **symmetric (absmax) quantization**. You have a tensor of FP16 weights. You want INT8.
+
+1. Find the largest absolute value in the tensor: $$\alpha = \max(|W|)$$
+2. Compute a scale factor: $$s = \frac{\alpha}{2^{b-1} - 1}$$ where b = target bits (8 for INT8, so you're mapping to [-127, 127])
+3. Quantize: $$q = \text{round}(W / s)$$
+4. At inference, dequantize: $$\hat{W} = q \times s$$
+
+The rounding introduces error, but it's tiny per-weight and averages out across billions of parameters.
+
+**Asymmetric (zero-point) quantization** handles distributions that aren't centered around zero. It adds a zero-point offset: $$q = \text{round}(W / s + z)$$, where z shifts the integer range to cover the actual value distribution. More accurate for skewed weights, slightly more compute at inference.
+
+### the outlier problem
+
+Symmetric quantization works well for vision models (ResNet quantizes to INT8 with zero quality loss). Transformers are harder.
+
+The problem: ~0.1% of activation dimensions produce values 10-100x larger than the rest. When you compute the scale factor, those outliers stretch the integer range. Every non-outlier value gets squeezed into a tiny band and loses precision. One extreme value ruins thousands of normal values.
+
+<div class="inf-insight">
+<strong>example:</strong> your activations range from [-1, 1] except one dimension hits 50. The scale maps [-127, 127] to [-50, 50]. Your [-1, 1] values now occupy just 2-3 integer bins instead of 254. Most of your information is gone.
+</div>
+
+This is why naive per-tensor INT8 fails for large language models and why the techniques below exist.
+
+### PTQ vs QAT
+
+Two paths to a quantized model:
+
+**Post-Training Quantization (PTQ)**: train in FP16, quantize after. Fast, cheap, no retraining. This is what you'll use 99% of the time. The catch: needs careful handling of outliers.
+
+**Quantization-Aware Training (QAT)**: train with fake-quantized weights so the model learns to tolerate rounding error. More accurate at extreme compression (2-3 bit), but requires full training runs. Rarely worth it unless you're pushing below 4-bit.
+
+### techniques you'll see on HuggingFace
+
+**GPTQ** - quantizes weights one column at a time, adjusting remaining weights to compensate for each rounding error. Uses the Hessian ($$H \approx X^TX$$, where X is the layer's input activations) to figure out which weights are most sensitive. Gets 4-bit with minimal perplexity loss.
+
+**AWQ** (Activation-Aware Weight Quantization) - instead of treating all weights equally, identifies which weights matter most by looking at activation magnitudes. Protects the ~1% of salient weights, quantizes the rest aggressively. Often slightly better than GPTQ at 4-bit.
+
+**SmoothQuant** - solves the outlier problem for W8A8 (both weights AND activations in INT8). Migrates the quantization difficulty from activations to weights: divides activations by a per-channel scale, multiplies weights by the same scale. Activations become smooth (easy to quantize), weights absorb the variance (but weights are easier to quantize anyway).
+
+<div class="inf-card">
+<strong>which to pick:</strong> For 4-bit weight-only: AWQ or GPTQ (AWQ is the current default). For W8A8 (weights + activations): SmoothQuant or FP8. For zero-effort on Hopper GPUs: FP8.
+</div>
+
 ### number formats you'll meet
 
 | Format | Bits | When to use |
@@ -629,82 +674,7 @@ Production combo: `TP=8` within a node + `PP=N` across nodes. For 70B or smaller
 
 ---
 
-## 10. mixture of experts (MoE)
-
-Standard transformers are **dense** - every token passes through every parameter. MoE replaces the dense feedforward layers with many smaller **expert** networks plus a learned **router**. Each token activates only a few (e.g., 8 of 128). Per-token compute stays low despite massive total parameters.
-
-DeepSeek-V3: 671B total, 37B active per token. Quality of a 671B model, compute cost of a 37B model.
-
-<div class="diag">
-<svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
-  <text x="360" y="20" text-anchor="middle" font-family="monospace" font-size="15" font-weight="700" fill="var(--inf-text)">MoE: router picks 2 of 8 experts per token</text>
-
-  <rect x="60" y="50" width="80" height="40" rx="4" fill="var(--inf-blue)" opacity="0.4" stroke="var(--inf-blue)" stroke-width="1.5"/>
-  <text x="100" y="75" text-anchor="middle" font-family="monospace" font-size="12" fill="var(--inf-text)">token</text>
-
-  <line x1="145" y1="70" x2="210" y2="70" stroke="var(--inf-muted)" stroke-width="1.5" marker-end="url(#inf-arrow)"/>
-
-  <rect x="215" y="45" width="80" height="50" rx="4" fill="var(--inf-orange)" opacity="0.4" stroke="var(--inf-orange)" stroke-width="1.5"/>
-  <text x="255" y="67" text-anchor="middle" font-family="monospace" font-size="12" fill="var(--inf-text)">router</text>
-  <text x="255" y="83" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--inf-muted)">softmax</text>
-
-  <line x1="300" y1="55" x2="370" y2="42" stroke="var(--inf-green)" stroke-width="2"/>
-  <line x1="300" y1="80" x2="370" y2="102" stroke="var(--inf-green)" stroke-width="2"/>
-  <line x1="300" y1="60" x2="370" y2="62" stroke="var(--inf-muted)" stroke-width="1" stroke-dasharray="4,3" opacity="0.3"/>
-  <line x1="300" y1="65" x2="370" y2="82" stroke="var(--inf-muted)" stroke-width="1" stroke-dasharray="4,3" opacity="0.3"/>
-  <line x1="300" y1="70" x2="370" y2="122" stroke="var(--inf-muted)" stroke-width="1" stroke-dasharray="4,3" opacity="0.3"/>
-  <line x1="300" y1="75" x2="370" y2="142" stroke="var(--inf-muted)" stroke-width="1" stroke-dasharray="4,3" opacity="0.3"/>
-  <line x1="300" y1="80" x2="370" y2="162" stroke="var(--inf-muted)" stroke-width="1" stroke-dasharray="4,3" opacity="0.3"/>
-  <line x1="300" y1="85" x2="370" y2="182" stroke="var(--inf-muted)" stroke-width="1" stroke-dasharray="4,3" opacity="0.3"/>
-
-  <rect x="375" y="30" width="90" height="28" rx="4" fill="var(--inf-green)" opacity="0.6" stroke="var(--inf-green)" stroke-width="1.5"/>
-  <text x="420" y="49" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-text)">Expert 1</text>
-  <rect x="375" y="62" width="90" height="28" rx="4" fill="var(--inf-border)" opacity="0.4" stroke="var(--inf-muted)" stroke-width="1"/>
-  <text x="420" y="81" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-muted)">Expert 2</text>
-  <rect x="375" y="94" width="90" height="28" rx="4" fill="var(--inf-green)" opacity="0.6" stroke="var(--inf-green)" stroke-width="1.5"/>
-  <text x="420" y="113" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-text)">Expert 3</text>
-  <rect x="375" y="126" width="90" height="28" rx="4" fill="var(--inf-border)" opacity="0.4" stroke="var(--inf-muted)" stroke-width="1"/>
-  <text x="420" y="145" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-muted)">Expert 4</text>
-  <rect x="375" y="158" width="90" height="28" rx="4" fill="var(--inf-border)" opacity="0.4" stroke="var(--inf-muted)" stroke-width="1"/>
-  <text x="420" y="177" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-muted)">...</text>
-  <rect x="375" y="190" width="90" height="28" rx="4" fill="var(--inf-border)" opacity="0.4" stroke="var(--inf-muted)" stroke-width="1"/>
-  <text x="420" y="209" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-muted)">Expert 8</text>
-
-  <text x="490" y="49" font-family="monospace" font-size="10" fill="var(--inf-green)">selected</text>
-  <text x="490" y="81" font-family="monospace" font-size="10" fill="var(--inf-muted)">skipped</text>
-  <text x="490" y="113" font-family="monospace" font-size="10" fill="var(--inf-green)">selected</text>
-
-  <line x1="470" y1="44" x2="560" y2="80" stroke="var(--inf-green)" stroke-width="1.5"/>
-  <line x1="470" y1="108" x2="560" y2="80" stroke="var(--inf-green)" stroke-width="1.5"/>
-
-  <rect x="565" y="60" width="110" height="40" rx="4" fill="var(--inf-purple)" opacity="0.3" stroke="var(--inf-purple)" stroke-width="1.5"/>
-  <text x="620" y="77" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-text)">weighted sum</text>
-  <text x="620" y="93" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--inf-muted)">-> next layer</text>
-</svg>
-<div class="diag-caption">Each token routes to 2 of 8 experts. The rest of the experts sit idle for this token. Green = active, grey = skipped.</div>
-</div>
-
-### the inference tradeoff
-
-You need the **full model in VRAM** even though each token uses ~5% of it. The router doesn't know which experts a token needs until runtime - every expert must be loaded. In batched inference, different requests hit different experts, so most parameters stay warm.
-
-This is why MoE pairs with **expert parallelism** (section 9): distribute experts across GPUs via All-to-All instead of replicating. DeepSeek-V3 combines MoE + MLA (section 5) - keeps both KV cache and active compute small. That's how 671B achieves serving costs comparable to Llama 70B.
-
-### when MoE wins
-
-- **Quality per FLOP**: larger model's knowledge, fraction of the compute
-- **Throughput**: fewer active parameters = less bandwidth consumed per token
-- **Scaling**: grow total parameters without proportional per-token cost increase
-
-### when MoE hurts
-
-- **Memory**: full model must fit in VRAM regardless of sparsity. 671B at FP8 = still ~670 GB.
-- **Communication**: All-to-All degrades across slow interconnects
-- **Load balancing**: if the router favors certain experts, you get hotspots. Training penalizes this, but imbalance still shows up in production.
-
----
-
-## 11. serving the model
+## 10. serving the model
 
 vLLM is configured. Now your app talks to it. This is where SWE work lives.
 
@@ -811,7 +781,7 @@ One vLLM process saturates one GPU (or TP group). More traffic = more replicas b
 
 ---
 
-## 12. the deployment playbook
+## 11. the deployment playbook
 
 Latency bad. Throughput bad. Bill bad. Where to start? This order:
 
