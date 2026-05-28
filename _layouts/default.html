@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  {%- assign published = "things-i-like,python,mcp,nn,yolo,paper,scalinglaws,torch,math,rag,interview-questions,minitorch,attention-residuals,how-chatgpt-works,microgpt,inference,agent-frameworks" | split: "," -%}
+  {%- if page.layout == "post" -%}
+    {%- if published contains page.slug -%}
+      {%- assign target = "/blog/" | append: page.slug -%}
+    {%- else -%}
+      {%- assign target = "/blog" -%}
+    {%- endif -%}
+  {%- else -%}
+    {%- assign target = page.redirect_to | default: "/" -%}
+  {%- endif -%}
+  {%- assign dest = "https://samitmohan.vercel.app" | append: target -%}
+  <link rel="canonical" href="{{ dest }}">
+  <meta http-equiv="refresh" content="0; url={{ dest }}">
+  <title>Moved — Samit Mohan</title>
+  <script>window.location.replace({{ dest | jsonify }});</script>
+</head>
+<body>
+  <p>This site has moved to <a href="{{ dest }}">{{ dest }}</a>.</p>
+</body>
+</html>
