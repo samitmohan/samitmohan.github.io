@@ -13,7 +13,7 @@ import { createHighlighter } from "shiki";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import type { Element, Root, Text } from "hast";
+import type { Element, ElementContent, Root, Text } from "hast";
 import { IMAGE_WIDTHS, SIZES_ATTR, variantUrl } from "./responsive";
 
 const highlighterPromise = createHighlighter({
@@ -98,15 +98,17 @@ function rehypeMediaPerf() {
     await Promise.all(
       imgs.map(async (node, i) => {
         const props = (node.properties = node.properties || {});
+        const src = typeof props.src === "string" ? props.src : "";
+        // A remote image's top-priority fetch waits on another origin's DNS and TLS, so only a local one gets it.
+        const local = src.startsWith("/") && !src.startsWith("//");
 
-        if (i === 0) {
+        if (i === 0 && local) {
           if (!props.fetchpriority) props.fetchpriority = "high";
         } else {
           if (!props.loading) props.loading = "lazy";
         }
         if (!props.decoding) props.decoding = "async";
 
-        const src = typeof props.src === "string" ? props.src : "";
         if (!src) return;
 
         const dims = await intrinsicSize(src);
@@ -125,16 +127,16 @@ function rehypeMediaPerf() {
         // These URLs point at files scripts/gen-images.mjs writes into dist
         // after the build, reading them back out of this very markup. Never
         // upscale, so only offer widths the source can actually fill.
-        if (props.srcset === undefined && props.srcSet === undefined) {
-          const widths = IMAGE_WIDTHS.filter((w) => w <= dims.width);
-          if (widths.length) {
-            const set = widths.map((w) => `${variantUrl(src, w)} ${w}w`);
-            // A source between two steps tops out at the step below it (a 674px image offered
-            // only 420w), which is blurry at 2x. The original is the sharpest file that exists.
-            if (widths.at(-1)! < Math.min(dims.width, IMAGE_WIDTHS.at(-1)!)) set.push(`${src} ${dims.width}w`);
-            props.srcset = set.join(", ");
-            if (props.sizes === undefined) props.sizes = SIZES_ATTR;
-          }
+        // An svg needs no raster copies, and a webp of a gif keeps only its first frame.
+        if (props.srcset === undefined && props.srcSet === undefined && !/\.(svg|gif)$/i.test(src.split("?")[0])) {
+          const widths: number[] = IMAGE_WIDTHS.filter((w) => w <= dims.width);
+          // A source between two steps tops out at the step below it (a 674px image offered
+          // only 420w), which is blurry at 2x, and one under 420px gets no step at all. Both
+          // also get a webp at the source's own width, not the original: the posts' PNGs
+          // weigh 2-6x their webp (measured 2026-11-27).
+          if (!widths.length || widths.at(-1)! < Math.min(dims.width, IMAGE_WIDTHS.at(-1)!)) widths.push(dims.width);
+          props.srcset = widths.map((w) => `${variantUrl(src, w)} ${w}w`).join(", ");
+          if (props.sizes === undefined) props.sizes = SIZES_ATTR;
         }
       })
     );
@@ -231,8 +233,8 @@ function rehypeCallouts() {
  * language and the caption are in the tree right here - so it is markup, and
  * markup belongs in the build.
  *
- * What is left for the browser is one delegated listener on document, in
- * src/scripts/post.ts, which is why the button carries data-code-copy and the
+ * What is left for the browser is one delegated listener on the post body, in
+ * PostExtras, which is why the button carries data-code-copy and the
  * icons are static markup rather than innerHTML swapped at click time.
  */
 function rehypeCodeHeader() {
@@ -290,6 +292,10 @@ function rehypeCodeHeader() {
       if (!pre || !code) return;
 
       const lang = String(code.properties?.["data-language"] ?? "");
+      // Prose samples and outputs wrap (globals.css pre[data-wrap]); a block laid out with box-drawing, runs of
+      // spaces or indents (trees, columns, REPL tensors) keeps its lines and scrolls.
+      if ((lang === "text" || lang === "output") && !/[├└│─┌┐┘┬┴┼═║╔╗╚╝]|\S {2}|^ {2}/m.test(textOf(code)))
+        pre.properties = { ...pre.properties, "data-wrap": "" };
       const cap = kids.find((c) => c.tagName === "figcaption");
       const title = cap
         ? (cap.children.find((c) => c.type === "text") as Text | undefined)?.value ?? ""
@@ -339,32 +345,70 @@ export async function highlightCode(code: string, lang = "python"): Promise<stri
 /**
  * A rule at the very top of a post body draws a second line directly under the
  * byline, which already closes with one - two rules bounding an empty 33px
- * band. Only one post opens that way today; this is here so the next one
- * cannot. Skips <style> and <script>, which render nothing, so a post that
- * opens with an inline stylesheet is still caught.
+ * band. A rule at the very end sits alone above the reply chip. Skips <style>
+ * and <script>, which render nothing, so a post that opens or closes with an
+ * inline stylesheet is still caught.
  */
-function rehypeDropLeadingRule() {
+function rehypeDropEdgeRules() {
   return (tree: Root) => {
-    for (const node of tree.children) {
-      if (node.type === "text" && !node.value.trim()) continue;
-      if (node.type !== "element") break;
-      if (node.tagName === "style" || node.tagName === "script") continue;
-      if (node.tagName === "hr") tree.children.splice(tree.children.indexOf(node), 1);
-      break;
-    }
+    const drop = (nodes: Root["children"]) => {
+      for (const node of nodes) {
+        if (node.type === "text" && !node.value.trim()) continue;
+        if (node.type !== "element") break;
+        if (node.tagName === "style" || node.tagName === "script") continue;
+        if (node.tagName === "hr") tree.children.splice(tree.children.indexOf(node), 1);
+        break;
+      }
+    };
+    drop(tree.children);
+    drop([...tree.children].reverse());
   };
 }
 
-export type Heading = { id: string; text: string };
+/**
+ * A `*Figure: ...*` line under an image or a drawing is its caption, so it gets
+ * .caption (small, muted, centred) instead of reading as body text. Written on
+ * the line right under `![..](..)`, it shares the image's paragraph, so it moves
+ * into a paragraph of its own.
+ */
+function rehypeFigureCaptions() {
+  const blank = (n: ElementContent) => n.type === "text" && !n.value.trim();
+  const drawn = (n: Element) => {
+    let found = false;
+    visit(n, "element", (c: Element) => {
+      if (c.tagName === "img" || c.tagName === "svg" || c.tagName === "video") found = true;
+    });
+    return found;
+  };
+  return (tree: Root) => {
+    visit(tree, "element", (p: Element, i, parent) => {
+      if (p.tagName !== "p" || !parent || i === undefined) return;
+      const kids = p.children.filter((c) => !blank(c));
+      const cap = kids.at(-1);
+      if (cap?.type !== "element" || cap.tagName !== "em" || !/^Figure\b/.test(textOf(cap))) return;
+      const before = kids.slice(0, -1);
+      if (before.length) {
+        if (!before.every((c) => c.type === "element" && (c.tagName === "img" || c.tagName === "br")) || !before.some((c) => drawn(c as Element))) return;
+        p.children = before;
+        parent.children.splice(i + 1, 0, { type: "element", tagName: "p", properties: { className: ["caption"] }, children: [cap] });
+        return;
+      }
+      const prev = parent.children.slice(0, i).findLast((c) => c.type !== "text" || c.value.trim());
+      if (prev?.type === "element" && drawn(prev)) p.properties = { ...p.properties, className: ["caption"] };
+    });
+  };
+}
 
-/** Section headings, in order, for the contents list on a long post. */
+export type Heading = { id: string; text: string; depth: 2 | 3 };
+
+/** Section and sub-section headings, in order, for the contents list on a long post. */
 function rehypeCollectHeadings(into: Heading[]) {
   return () => (tree: Root) => {
     visit(tree, "element", (node: Element) => {
-      if (node.tagName !== "h2") return;
+      if (node.tagName !== "h2" && node.tagName !== "h3") return;
       const id = String(node.properties?.id ?? "");
       const text = textOf(node).trim();
-      if (id && text) into.push({ id, text });
+      if (id && text) into.push({ id, text, depth: node.tagName === "h2" ? 2 : 3 });
     });
   };
 }
@@ -391,7 +435,8 @@ export async function markdownToHtml(
     // Before rehypeSlug, so the demoted heading keeps the id its text produces.
     .use(rehypeDemoteH1)
     .use(rehypeSlug)
-    .use(rehypeDropLeadingRule)
+    .use(rehypeDropEdgeRules)
+    .use(rehypeFigureCaptions)
     .use(headings ? rehypeCollectHeadings(headings) : () => {})
     .use(rehypeCallouts)
     .use(rehypeMediaPerf)

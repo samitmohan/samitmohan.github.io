@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { THEME_IDS, THEMES } from "@/content/themes";
 import { toggleTheme } from "./ThemeController";
@@ -68,6 +69,9 @@ export function ThemeRail() {
   const [wear, setWear] = useState<Record<string, number>>({});
   const [hidden, setHidden] = useState(false);
   const [tucked, setTucked] = useTucked();  // phones: the corner knob drops out of sight while reading down, as the nav does  // the crayon box tucked off the left edge (layout.tsx sets it before paint)
+  // ...and while post text or a footer control sits under it, so it never covers either (scripts/mobile.mjs checks).
+  const [inWay, setInWay] = useState(false);
+  const pathname = usePathname();
   const corner = useRef<HTMLDivElement>(null);
   const sticks = useRef<HTMLDivElement>(null);
   const fanGroup = useRef<HTMLDivElement>(null);
@@ -94,6 +98,26 @@ export function ThemeRail() {
       removeEventListener("themechange", flipped);
     };
   }, []);
+
+  useEffect(() => {
+    const check = () => {
+      // The knob's 36px disc spans 6-42px in from the left and bottom edges (bottom-6 left-6, size-9).
+      const top = innerHeight - 42, bottom = innerHeight - 6;
+      setInWay(
+        [...document.querySelectorAll(".prose, footer :is(a, button)")].some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.left < 42 && r.right > 6 && r.top < bottom && r.bottom > top;
+        }),
+      );
+    };
+    check();
+    addEventListener("scroll", check, { passive: true });
+    addEventListener("resize", check);
+    return () => {
+      removeEventListener("scroll", check);
+      removeEventListener("resize", check);
+    };
+  }, [pathname]);
 
   const current = THEMES.find((t) => t.id === accent) ?? THEMES[0];
   const item = (i: number) => ({
@@ -209,8 +233,11 @@ export function ThemeRail() {
       <div
         ref={corner}
         className="fixed bottom-6 left-6 z-40 size-0 transition-transform duration-300 ease-[cubic-bezier(0,0,.2,1)] xl:hidden"
-        style={{ transform: tucked && !open ? "translateY(96px)" : undefined }}
-        onFocusCapture={() => setTucked(false)}
+        style={{ transform: (tucked || inWay) && !open ? "translateY(96px)" : undefined }}
+        onFocusCapture={() => {
+          setTucked(false);
+          setInWay(false);
+        }}
         onBlur={(e) => !flipping.current && !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}
       >
         {/* the disc the wheel sits on */}

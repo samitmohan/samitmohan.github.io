@@ -99,6 +99,8 @@
 html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+  /* Clears the pill nav (top 20px + 42px pill + 26px) for anything scrolled into view: focus, anchors, j/k. */
+  scroll-padding-top: 88px;
 }
 body {
   /* html carries the colour. */
@@ -136,15 +138,16 @@ p { text-wrap: pretty; }
 /* Scrollable widgets keep their scroll to themselves instead of spilling into the page. */
 [data-scroll-contain] { overscroll-behavior: contain; }
 
-/* Theme switch: the new snapshot grows as a circle from the click point. */
+/* Theme switch: the new snapshot grows as a circle from the click point, only while toggleTheme sets data-vt. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-::view-transition-new(root) {
+:root[data-vt="theme"]::view-transition-new(root) {
   animation: theme-reveal 600ms cubic-bezier(0.4, 0, 0.2, 1);
 }
+
 @keyframes theme-reveal {
   from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); }
   to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
@@ -185,6 +188,7 @@ p { text-wrap: pretty; }
   background: color-mix(in srgb, var(--accent) 14%, var(--bg));
   color: var(--ink);
 }
+.chip:hover { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); }
 
 /* An underline drawn left to right, slightly off level, like a pen stroke. */
 .mark {
@@ -223,8 +227,8 @@ p { text-wrap: pretty; }
 }
 
 .meta {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 400;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -245,9 +249,10 @@ p { text-wrap: pretty; }
 }
 .prose > * + * { margin-top: 1.15em; }
 /* About one step of 1.2 per level off the 17px body, so an h3 is never body-sized and an h4 never smaller. */
-.prose h2 { font-size: 24px; margin-top: 2.2em; line-height: 1.25; scroll-margin-top: 96px; }
-.prose h3 { font-size: 20px; margin-top: 1.8em; line-height: 1.3; scroll-margin-top: 96px; }
-.prose h4 { font-size: 18px; margin-top: 1.5em; scroll-margin-top: 96px; }
+/* scroll-margin adds to html's 88px scroll-padding: headings land 96px down, as before. */
+.prose h2 { font-size: 24px; margin-top: 2.2em; line-height: 1.25; scroll-margin-top: 8px; }
+.prose h3 { font-size: 20px; margin-top: 1.8em; line-height: 1.3; scroll-margin-top: 8px; }
+.prose h4 { font-size: 18px; margin-top: 1.5em; scroll-margin-top: 8px; }
 .prose strong { color: var(--ink); font-weight: 600; }
 .prose a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .prose a:hover { color: var(--accent); }
@@ -257,6 +262,9 @@ p { text-wrap: pretty; }
 .prose li::marker { color: var(--muted); }
 .prose hr { border: 0; border-top: 1px solid var(--hairline); margin: 2.5em 0; }
 .prose img, .prose video { border-radius: 12px; max-width: 100%; height: auto; margin-inline: auto; }
+/* Most figures are scans and diagrams on white; dimmed a little so they do not glare on the dark paper. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .prose img { filter: brightness(0.85); } }
+:root[data-theme="dark"] .prose img { filter: brightness(0.85); }
 /* Everything a post sets small (captions, tables, the widgets and asides written as raw HTML
    blocks) takes the UI face. Since 2026-11-06 that is the same family as the body, so this only
    matters for a widget that sets a font of its own. Zero specificity, so a widget's own font-family wins. */
@@ -266,16 +274,28 @@ p { text-wrap: pretty; }
 .prose table { width: 100%; border-collapse: collapse; font-family: var(--font-sans); font-size: 14px; display: block; overflow-x: auto; }
 .prose th, .prose td { border-bottom: 1px solid var(--hairline); padding: 0.5em 0.75em; text-align: left; }
 .prose th { color: var(--ink); font-weight: 600; }
-/* 0.84em, as in the minitorch paper: JetBrains Mono beside Source Sans 3. */
+/* 0.84em, as in the minitorch paper: JetBrains Mono beside Source Sans 3. 11px floor: in a 13px caption 0.84em is 10.92px. */
 .prose :not(pre) > code {
   font-family: var(--font-mono);
-  font-size: 0.84em;
+  font-size: max(0.84em, 11px);
   background: var(--surface);
   padding: 0.08em 0.26em;
   border-radius: 6px;
   color: var(--ink);
 }
 .prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; }
+/* Scroll shadows: a soft edge on each side that has more to scroll. The covers are painted in the box's own
+   background and ride with the content (local), so they hide the shadow once an end is reached. */
+.prose .katex-display, .prose table, .prose pre {
+  --cover: var(--bg);
+  background:
+    linear-gradient(to right, var(--cover) 30%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--cover) 30%, transparent) right / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ink) 18%, transparent), transparent) left / 14px 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ink) 18%, transparent), transparent) right / 14px 100% no-repeat
+    var(--cover);
+}
+.prose pre { --cover: var(--paper); }
 
 /* Code blocks: rehype-pretty-code with both shiki themes on every token. */
 code[data-theme*=" "] span {
@@ -323,6 +343,11 @@ code[data-theme*=" "] { background-color: transparent !important; }
   color: var(--muted);
   user-select: none;
 }
+/* On a phone the 38px gutter costs five characters of every line. */
+@media (max-width: 639px) { .prose [data-rehype-pretty-code-figure] [data-line]::before { display: none; } }
+/* Prose samples and one-line outputs wrap; text blocks with aligned columns or trees keep scrolling (data-wrap
+   comes from the markdown pipeline). */
+.prose pre[data-wrap] { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A <pre> written as raw HTML in a post never reaches the highlighter, so it
    gets the same box by hand: small mono text, paper, its own scroll. */
 .prose pre:not([data-rehype-pretty-code-figure] pre) {
@@ -330,7 +355,6 @@ code[data-theme*=" "] { background-color: transparent !important; }
   padding: 14px 16px;
   border: 1px solid var(--hairline);
   border-radius: 14px;
-  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -419,6 +443,11 @@ nav[aria-label="Main"] { transition: opacity 0.3s; }
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } }
+/* Press feedback: controls give a little under the finger. `scale` composes with any tilt or translate. */
+@media (prefers-reduced-motion: no-preference) {
+  .chip, .pill, .nav-item { transition-property: scale, color, background-color, rotate; }
+  .chip:active, .pill:active, .nav-item:active { scale: 0.97; }
+}
 
 /* The crayon box tucks off the left edge behind its ‹ button (ThemeRail). layout.tsx's boot script sets
    data-crayons before paint, so a box someone hid never flashes in. */
@@ -574,7 +603,7 @@ main h2:not(.prose *, .paper *, .sr-only) { color: var(--accent); }
   content: "";
   position: absolute;
   left: -26px;
-  top: 50%;
+  top: 24px; /* centre of the title line (12px padding + half a 24px line), on one- and two-line rows alike */
   width: 16px;
   height: 7px;
   border-radius: 3px;
@@ -592,3 +621,12 @@ main h2:not(.prose *, .paper *, .sr-only) { color: var(--accent); }
 .crayon-list > li:nth-child(8n + 8) > a { --row: #13897f; } /* teal */
 /* The mark hangs 26px left of the 620px column; below ~700px the gutter is too narrow. */
 @media (max-width: 699px) { .crayon-list > li > a::before { content: none; } }
+/* Hovering a row redraws its mark left to right, like a crayon stroke. */
+@media (prefers-reduced-motion: no-preference) {
+  .crayon-list > li > a:hover::before,
+  .crayon-list > li > a:focus-visible::before { animation: crayon-stroke 220ms var(--ease-out); }
+}
+@keyframes crayon-stroke {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}

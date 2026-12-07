@@ -26,7 +26,9 @@ export function toggleTheme(x = innerWidth / 2, y = innerHeight / 2) {
   root.setProperty("--vt-x", `${x}px`);
   root.setProperty("--vt-y", `${y}px`);
   root.setProperty("--vt-r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
-  return document.startViewTransition(apply).finished;
+  // Marks this transition as the theme switch, so the circle reveal never runs on page navigations.
+  document.documentElement.dataset.vt = "theme";
+  return document.startViewTransition(apply).finished.finally(() => delete document.documentElement.dataset.vt);
 }
 
 /** Double-click anywhere that is not a control or text the visitor is selecting. */
@@ -34,7 +36,7 @@ export function ThemeController() {
   useEffect(() => {
     const onDbl = (e: MouseEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest("a, button, input, textarea, select, label, canvas, [data-no-theme], .prose")) return;
+      if (t.closest("a, button, input, textarea, select, label, canvas, [data-no-theme], .prose, p, li, h1, h2, h3, figcaption, [role=dialog]")) return;
       getSelection()?.removeAllRanges();
       toggleTheme(e.clientX, e.clientY);
     };

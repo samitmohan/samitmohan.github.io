@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 /**
  * Responsive image widths, shared by the markdown pipeline that writes the
@@ -21,7 +23,9 @@ export const SIZES_ATTR = "(min-width: 768px) 704px, 100vw";
 
 /**
  * A variant's URL: the source's basename reduced to URL-safe characters, plus
- * a hash of the full source path.
+ * a hash of the source file's bytes. /_img is served immutable for a year, so
+ * an image edited in place must get a new URL; a hash of its path would not
+ * change.
  *
  * Mirroring the source path directly does not survive contact with the actual
  * filenames. Three images here are called "prompt+llm.webp", "x,ycenter.webp"
@@ -36,14 +40,23 @@ export const SIZES_ATTR = "(min-width: 768px) 704px, 100vw";
  * cannot be mis-decoded, and the hash keeps it collision-free while the
  * basename keeps a 404 readable.
  */
+const hashes = new Map<string, string>();
+
 export function variantUrl(src: string, width: number): string {
   // The variants are written by gen-images after `next build`, so `next dev`
   // has none: serve the original there instead of a 404. Only "development"
   // counts: gen-images imports this under plain node, where NODE_ENV is unset,
   // and must get the hashed URL.
   if (process.env.NODE_ENV === "development") return src;
-  const hash = createHash("sha256").update(src).digest("hex").slice(0, 8);
-  const base = src.slice(src.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "");
+  // Decoded, so the markdown's "/a%20b.webp" and gen-images' "/a b.webp" name the same file and the same URL.
+  // Both run from web/, as the markdown pipeline's own public/ lookup does.
+  const file = decodeURIComponent(src.split("?")[0]);
+  let hash = hashes.get(file);
+  if (!hash) {
+    hash = createHash("sha256").update(readFileSync(path.join(process.cwd(), "public", file))).digest("hex").slice(0, 8);
+    hashes.set(file, hash);
+  }
+  const base = file.slice(file.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "");
   const safe = base.replace(/[^a-zA-Z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "img";
   return `/_img/${width}/${safe}-${hash}.webp`;
 }

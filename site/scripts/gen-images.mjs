@@ -11,11 +11,11 @@
  * up to four widths is tens of megabytes of downscales that regenerate from
  * the originals in seconds, and none of it belongs in git.
  *
- * A variant's filename is a sanitised basename plus a hash of its source path
+ * A variant's filename is a sanitised basename plus a hash of its source file
  * (see src/lib/responsive.ts for why), so the URL does not say where the bytes
  * came from. Rather than have the pipeline write a mapping into the markup -
  * four URLs per image across 287 images is real weight on the heaviest pages -
- * this rebuilds the index by walking public/ and hashing every candidate path
+ * this rebuilds the index by walking public/ and hashing every candidate file
  * the same way. Same function, same input, same answer.
  *
  * This replaces Next's /_next/image, which re-encoded on demand at the edge.
@@ -26,7 +26,7 @@ import { mkdirSync, readFileSync, existsSync, statSync } from "fs";
 import { readdir } from "fs/promises";
 import path from "path";
 import sharp from "sharp";
-import { IMAGE_WIDTHS, variantUrl } from "../src/lib/responsive.ts";
+import { variantUrl } from "../src/lib/responsive.ts";
 
 const HERE = import.meta.dirname;
 const DIST = path.join(HERE, "..", "out");
@@ -43,11 +43,12 @@ async function walk(dir, test) {
   return out;
 }
 
-/* url -> source path, for every width every source could be asked at. */
+/* "<name>-<hash>.webp" -> source path. Keyed without the width, because the pipeline also asks for a source's own
+   width, which can be any number. */
 const index = new Map();
 for (const abs of await walk(PUBLIC, (n) => IMAGE_EXT.test(n))) {
   const src = "/" + path.relative(PUBLIC, abs).split(path.sep).join("/");
-  for (const w of IMAGE_WIDTHS) index.set(variantUrl(src, w), src);
+  index.set(path.basename(variantUrl(src, 0)), src);
 }
 
 /* Only what the built pages actually reference. */
@@ -65,7 +66,7 @@ const orphans = [];
 
 await Promise.all(
   [...wanted].map(async (url) => {
-    const src = index.get(url);
+    const src = index.get(path.basename(url));
     if (!src) {
       /* A URL in the HTML with no source behind it means the pipeline and this
          script disagree about the hash - a real bug, not a missing asset. */

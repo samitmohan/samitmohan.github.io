@@ -33,7 +33,7 @@ function defineLazyWidget() {
 /**
  * Renders trusted HTML from our own markdown and replays its deferred scripts
  * in document order: external ones are awaited so an inline script after a
- * library can rely on it. Also owns the code-copy buttons and post videos.
+ * library can rely on it. Also owns the post videos; PostExtras owns the code-copy buttons.
  */
 export function RunScripts({ html, className }: { html: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -60,41 +60,27 @@ export function RunScripts({ html, className }: { html: string; className?: stri
       }
     })();
 
-    const onClick = (e: MouseEvent) => {
-      const btn = (e.target as Element).closest<HTMLElement>("[data-code-copy]");
-      if (!btn) return;
-      const code = btn.closest("figure")?.querySelector("pre code");
-      if (!code) return;
-      navigator.clipboard.writeText(code.textContent ?? "").then(() => {
-        const label = btn.querySelector("span");
-        btn.classList.add("copied");
-        if (label) label.textContent = "Copied";
-        setTimeout(() => {
-          btn.classList.remove("copied");
-          if (label) label.textContent = "Copy";
-        }, 1400);
-      });
-    };
-    root.addEventListener("click", onClick);
-
-    // Regions that scroll sideways need focus so keyboard users can scroll them.
-    for (const el of Array.from(root.querySelectorAll<HTMLElement>("pre, .katex-display, table")))
-      if (el.scrollWidth > el.clientWidth && !el.hasAttribute("tabindex")) el.tabIndex = 0;
-
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // The markdown pipeline swaps `autoplay` for data-autoplay so nothing downloads at parse time;
-    // those videos play while visible, the rest wait for their controls.
+    // those videos play while visible, the rest wait for their controls. They loop, so every one gets
+    // controls to pause it (WCAG 2.2.2), and one the reader paused stays paused when it scrolls back in.
     const videos = Array.from(root.querySelectorAll<HTMLVideoElement>("video[data-autoplay]"));
-    if (still) for (const v of videos) v.controls = true;
+    for (const v of videos) v.controls = true;
+    const parked = new Set<HTMLVideoElement>();  // paused by scrolling away, not by the reader
     const io = new IntersectionObserver(
-      (es) => es.forEach((e) => (e.isIntersecting ? (e.target as HTMLVideoElement).play().catch(() => {}) : (e.target as HTMLVideoElement).pause())),
+      (es) => es.forEach(({ target, isIntersecting }) => {
+        const v = target as HTMLVideoElement;
+        if (!isIntersecting) {
+          if (!v.paused) parked.add(v);
+          v.pause();
+        } else if (!v.played.length || parked.delete(v)) v.play().catch(() => {});
+      }),
       { threshold: 0.25 },
     );
     if (!still) videos.forEach((v) => io.observe(v));
 
     return () => {
       cancelled = true;
-      root.removeEventListener("click", onClick);
       io.disconnect();
     };
   }, [html]);

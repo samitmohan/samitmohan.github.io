@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTucked } from "./useTucked";
 
@@ -20,6 +20,9 @@ export function Nav() {
   const [hover, setHover] = useState(false);
   // Out of the way while reading down the page, back the moment you scroll up.
   const [tucked, setTucked] = useTucked();
+  const router = useRouter();
+  // Nav pages (never posts) load on intent: a hover, touch or focus starts the fetch before the click lands.
+  const warm = (href: string) => () => router.prefetch(href);
   return (
     <nav
       aria-label="Main"
@@ -39,6 +42,9 @@ export function Nav() {
                 href={it.href}
                 prefetch={false}
                 aria-current={on ? "page" : undefined}
+                onPointerEnter={warm(it.href)}
+                onTouchStart={warm(it.href)}
+                onFocus={warm(it.href)}
                 className={`nav-item block rounded-full px-3 py-1.5 text-center text-[14px] transition-colors sm:px-4 ${
                   on ? "bg-accent text-bg" : "text-body hover:text-ink"
                 }`}

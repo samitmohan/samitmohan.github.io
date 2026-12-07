@@ -68,6 +68,7 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let W = 0, H = 0, dpr = 1, raf = 0, on = false, uid = 1, lastFrame = -1;
     let box = { x: 0, y: 0, w: 0, h: 0 };
+    let wiggled = false, wiggleUntil = 0;
     let font = "system-ui";
     let last: [number, number] | null = null;
 
@@ -77,7 +78,8 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
       H = c.clientHeight;
       c.width = Math.round(W * dpr);
       c.height = Math.round(H * dpr);
-      const bw = Math.min(520, W * 0.8), bh = Math.min(150, bw * 0.3);
+      // The sticker takes at most ~42% of the height, so the half-height footer keeps room for flowers around it.
+      const bw = Math.min(520, W * 0.8), bh = Math.min(150, bw * 0.3, H * 0.42);
       box = { x: (W - bw) / 2, y: (H - bh) / 2, w: bw, h: bh };
       lastFrame = -1;
     };
@@ -189,7 +191,8 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
       };
 
       const sticker = () => {
-        const j = (s: number) => noise(0, frame, s) * amp * 0.6;
+        const w = now < wiggleUntil ? 7 : 1; // the one-time hover wiggle that hints the sticker does something
+        const j = (s: number) => noise(0, frame, s) * amp * 0.6 * w;
         g.lineWidth = 5;
         g.strokeStyle = ink;
         g.fillStyle = bg;
@@ -233,6 +236,10 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
     const onMove = (e: PointerEvent) => {
       const r = c.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
+      if (!wiggled && !still && x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) {
+        wiggled = true;
+        wiggleUntil = performance.now() + 500;
+      }
       if (last && Math.hypot(x - last[0], y - last[1]) < 24) return;
       last = [x, y];
       grow(x, y);
@@ -266,7 +273,7 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
   return (
     <canvas
       ref={ref}
-      className="block h-[260px] w-full cursor-crosshair touch-pan-y sm:h-[340px]"
+      className="block h-[150px] w-full cursor-crosshair touch-pan-y sm:h-[180px]"
       aria-label={`"${text}" on a sticker. Move over it and flowers grow out of the edges.`}
     />
   );
