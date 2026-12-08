@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { MemoryCard } from "@/components/MemoryCard";
 import { Page } from "@/components/Page";
 import { Deck } from "@/components/Deck";
+import { Pile } from "@/components/Pile";
+import PILE from "@/content/pile.json";
 import { Top4 } from "@/components/Top4";
 import { THING_PHOTOS, alternates } from "@/content/site";
 import { getTop4 } from "@/lib/top4";
@@ -23,12 +25,17 @@ export default function Home() {
     for (const f of [src, src.replace("/things/", "/things/sm/")])
       if (!fs.existsSync(path.join(process.cwd(), "public", f))) throw new Error(`THING_PHOTOS: ${f} does not exist`);
   }
+  for (const p of PILE) if (!list.includes(p.thing)) throw new Error(`pile.json: "${p.thing}" matches no bullet in the things-i-like post`);
   const top4 = getTop4();
   return (
     <Page>
       <header>
         <h1 className="page-title">Things</h1>
       </header>
+
+      <section className="mt-10">
+        <Pile pieces={PILE} />
+      </section>
 
       <section className="mt-14">
         <Deck things={list} photos={THING_PHOTOS} />
