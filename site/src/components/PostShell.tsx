@@ -77,7 +77,7 @@ export function PostShell({ post, toc: headings, children }: { post: PostMeta; t
             {toc.map((h, n) => (
               <li key={h.id} className="flex gap-3">
                 {!ownNumbers && <span className="meta w-5">{n + 1}</span>}
-                <a href={`#${h.id}`} className="inline-block py-0.5 text-ink hover:text-accent">{h.text}</a>
+                <a href={`#${h.id}`} className="inline-block min-w-6 py-0.5 text-ink hover:text-accent">{h.text}</a>
               </li>
             ))}
           </ol>

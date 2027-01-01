@@ -69,7 +69,7 @@ export function Nav() {
           className="order-last block h-8 w-[62px] shrink-0 rounded-full bg-surface-2 p-0.5 shadow-[inset_0_3px_5px_rgba(0,0,0,.28)]"
         >
           {/* data-theme moves the ball, not state, so a saved dark theme paints in place instead of rolling on load. */}
-          <span className="block w-7 transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none [[data-theme=dark]_&]:translate-x-[30px]">
+          <span data-roll className="block w-7 transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none [[data-theme=dark]_&]:translate-x-[30px]">
             <DiscoBall />
           </span>
         </button>

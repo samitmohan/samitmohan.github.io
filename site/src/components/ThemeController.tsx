@@ -30,7 +30,12 @@ export function toggleTheme(x = innerWidth / 2, y = innerHeight / 2) {
   root.setProperty("--vt-r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
   // Marks this transition as the theme switch, so the circle reveal never runs on page navigations.
   document.documentElement.dataset.vt = "theme";
-  const mine = (reveal = document.startViewTransition(apply));
+  const mine = (reveal = document.startViewTransition(async () => {
+    apply();
+    // The screen is held until this resolves: time for the footer and the canvases to redraw, so the circle opens on a finished page.
+    await new Promise((done) => setTimeout(done, 30));
+  }));
+  mine.ready.catch(() => {}); // rejects when a click cuts the reveal short before it opens; nothing to do then
   // While a reveal runs the browser gives every click to <html>. End the reveal and hand the click to what is under it.
   const through = async (e: MouseEvent) => {
     if (e.target !== document.documentElement) return;

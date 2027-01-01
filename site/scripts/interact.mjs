@@ -96,6 +96,26 @@ await check("footer: the same garden stays through a page change", async (page) 
   expect(kept === now, `the garden was ${kept}px wide, now ${now}px`);
 });
 
+await check("theme switch: the whole page has changed on the reveal's first frame", async (page) => {
+  await page.goto(base + "/");
+  await page.waitForTimeout(1500);
+  const ball = page.getByRole("button", { name: "switch light and dark" });
+  const settled = () => page.evaluate(() => [document.querySelector("footer"), document.body].map((el) => getComputedStyle(el).backgroundColor).join());
+  for (const way of ["dark", "light"]) {
+    await page.evaluate(() => {
+      window.first = new Promise((done) => addEventListener("themechange", () => requestAnimationFrame(() => done({
+        colours: [document.querySelector("footer"), document.body].map((el) => getComputedStyle(el).backgroundColor).join(),
+        fading: document.getAnimations().filter((a) => a instanceof CSSTransition && /color/.test(a.transitionProperty)).length,
+      })), { once: true }));
+    });
+    await ball.click();
+    const first = await page.evaluate(() => window.first);
+    await page.waitForTimeout(1500);
+    expect(first.fading === 0, `to ${way}: ${first.fading} colours still fading`);
+    expect(first.colours === (await settled()), `to ${way}: opened on ${first.colours}, ended on ${await settled()}`);
+  }
+});
+
 await check("404: the run starts at NaN, and a lower learning rate converges and shows the way home", async (page) => {
   await page.goto(base + "/no-such-page");
   const home = page.getByRole("link", { name: "converged, go home" });
