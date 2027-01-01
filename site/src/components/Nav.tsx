@@ -8,10 +8,11 @@ import { toggleTheme } from "./ThemeController";
 import { useTucked } from "./useTucked";
 
 const ITEMS = [
+  { href: "/", label: "things" },
   { href: "/blog", label: "writing" },
 ];
 
-/** A flat bar across the page: the name is the way home, then the pages, then the light switch. */
+/** A flat bar across the page: the name goes to samitmohan.in, then the pages, then the light switch. */
 export function Nav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -48,7 +49,7 @@ export function Nav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 top-0 z-50 border-b border-hairline bg-bg transition-transform duration-300 ease-[cubic-bezier(0,0,.2,1)]"
+      className="fixed inset-x-0 top-0 z-50 bg-bg transition-transform after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-px after:bg-hairline duration-300 ease-[cubic-bezier(0,0,.2,1)]"
       // Far enough up that the ball's flecks, which hang below the bar, leave with it.
       style={{ transform: tucked && !hover ? "translateY(-150px)" : undefined }}
       onFocusCapture={() => setTucked(false)}
@@ -72,7 +73,9 @@ export function Nav() {
             <DiscoBall />
           </span>
         </button>
-        {link("/", "samit mohan", "mr-auto font-semibold text-ink")}
+        <a href="https://samitmohan.in" className="relative mr-auto flex h-12 items-center font-semibold text-ink">
+          samit mohan
+        </a>
         {ITEMS.map((it) => (
           <span key={it.href}>{link(it.href, it.label, "text-body aria-[current]:text-ink aria-[current]:font-semibold")}</span>
         ))}

@@ -5,7 +5,8 @@ Next.js static export, deployed by `.github/workflows/pages.yml` on push to `mai
 <user-constraints>
   <constraint added="2026-11-12">
     This is the personal site: Things (deck, trip gallery, #Top4) at `/` and the personal posts at `/blog`.
-    The work portfolio is samitmohan.in (repo samitmohan/website). Neither site links to the other.
+    The work portfolio is samitmohan.in (repo samitmohan/website). The nav's "samit mohan" goes to samitmohan.in (Samit, 2027-01-01);
+    there is no other link.
     Split out of the portfolio on 2026-11-12; the two sites share no code from here on.
   </constraint>
   <constraint added="2026-10-19">
@@ -19,11 +20,13 @@ Next.js static export, deployed by `.github/workflows/pages.yml` on push to `mai
   </constraint>
   <constraint added="2027-01-01">
     Same chrome as samitmohan.in (Samit: "whatever changes we did here same there"): a flat 48px nav on solid paper with
-    "samit mohan" (Things), writing, and the disco-ball light switch (DiscoBall.tsx); mirror-ball favicons; a playable
+    "samit mohan" (samitmohan.in), things, writing, and the disco-ball light switch (DiscoBall.tsx); mirror-ball favicons; a playable
     404. One accent, green, in :root. Removed, do not bring back: the crayon picker, crayon marks, pill nav and phone
     colour knob. The footer garden and its palette picker stay.
     The pile jumps when the lights go out. Section heads on Things are 15px and left-aligned. The gallery's start screen
-    shows the saves dimly. No Sikkim pointer on the front page (Samit: "people can just go to writing").
+    shows the saves dimly. In the dark a burst of club light sits behind the pile (Burst.tsx, after the Club Kid
+    poster; Samit: "i love the club kid burst"). #Top4's numbers are subway bullets (1 2 3 red, 4 green), and the writing
+    page draws the trips as stops on one line, newest first: Samit likes New York. No Sikkim pointer on the front page (Samit: "people can just go to writing").
   </constraint>
 </user-constraints>
 

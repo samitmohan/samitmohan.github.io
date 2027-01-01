@@ -72,7 +72,8 @@ function Panel({ cat, on, shown, data }: { cat: (typeof TABS)[number][0]; on: bo
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.img} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />
               )}
-              <span className="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-black/70 font-serif text-[17px] leading-none text-white">
+              {/* Subway bullets: the 1, 2 and 3 run red, the 4 runs green. */}
+              <span className={`absolute top-2 left-2 grid size-8 place-items-center rounded-full font-[Helvetica,Arial,sans-serif] text-[19px] leading-none font-bold text-white ${i < 3 ? "bg-[#ee352e]" : "bg-[#00933c]"}`}>
                 {i + 1}
               </span>
             </span>

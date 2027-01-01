@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
+import { Burst } from "@/components/Burst";
 import { MemoryCard } from "@/components/MemoryCard";
 import { Page } from "@/components/Page";
 import { Deck } from "@/components/Deck";
@@ -29,6 +30,7 @@ export default function Home() {
   const top4 = getTop4();
   return (
     <Page>
+      <Burst />
       <header>
         <h1 className="page-title">Things</h1>
       </header>

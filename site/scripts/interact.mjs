@@ -62,6 +62,25 @@ await check("phone: the light switch is one tap away, and the nav leaves while r
   expect((await button.boundingBox()).y >= 0, "scrolling up did not bring the nav back");
 }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+await check("light switch: three quick clicks flip three times", async (page) => {
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(2500);
+  const b = await page.getByRole("button", { name: "switch light and dark" }).boundingBox();
+  await page.mouse.move(b.x + 30, b.y + 16);
+  await page.evaluate(() => {
+    window.seen = { flips: 0 };
+    addEventListener("themechange", () => window.seen.flips++);
+  });
+  for (let k = 0; k < 3; k++) {
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.mouse.move(b.x + 30 + (k % 2), b.y + 16);
+    await page.waitForTimeout(250);
+  }
+  const { flips } = await page.evaluate(() => window.seen);
+  expect(flips === 3, `${flips} flips`);
+});
+
 await check("404: the run starts at NaN, and a lower learning rate converges and shows the way home", async (page) => {
   await page.goto(base + "/no-such-page");
   const home = page.getByRole("link", { name: "converged, go home" });
@@ -73,6 +92,35 @@ await check("404: the run starts at NaN, and a lower learning rate converges and
   await lr.fill("1.5");
   await home.click();
   await page.waitForURL(base + "/");
+});
+
+await check("nav: the name goes to samitmohan.in, things is home", async (page) => {
+  await page.goto(base + "/blog", { waitUntil: "domcontentloaded" });
+  const nav = page.getByRole("navigation", { name: "Main" });
+  expect((await nav.getByRole("link", { name: "samit mohan" }).getAttribute("href")) === "https://samitmohan.in", "the name does not go to samitmohan.in");
+  await nav.getByRole("link", { name: "things" }).click();
+  await page.waitForURL(base + "/");
+});
+
+await check("burst: club light behind the pile in the dark only", async (page) => {
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(2500);
+  const burst = page.locator("canvas.burst");
+  expect(!(await burst.isVisible()), "the burst shows in the light");
+  await page.getByRole("button", { name: "switch light and dark" }).click();
+  await burst.waitFor({ state: "visible", timeout: 3000 });
+  const [core, corner] = await burst.evaluate((c) => {
+    const alpha = (x, y) => c.getContext("2d").getImageData(x, y, 1, 1).data[3];
+    return [alpha(c.width >> 1, c.height * 0.42), alpha(2, c.height - 2)];
+  });
+  expect(core > 200 && corner < 60, `alpha ${core} in the middle, ${corner} in the corner`);
+});
+
+await check("writing: the trips are stops on one line, newest first", async (page) => {
+  await page.goto(base + "/blog", { waitUntil: "domcontentloaded" });
+  const stops = await page.locator("main ol a").evaluateAll((as) => as.map((a) => a.getAttribute("href").replace(/\/$/, "")));
+  expect(stops.join() === "/blog/week-or-more-in-sikkim,/blog/week-in-goa,/blog/week-in-bombay", stops.join());
+  expect((await page.locator("main ul a").count()) === 1, "things i like is missing under the line");
 });
 
 await check("pile: the heap jumps when the lights go out, settles again, and stays put when they come on", async (page) => {

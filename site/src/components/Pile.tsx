@@ -58,7 +58,7 @@ export function Pile({ pieces }: { pieces: PilePiece[] }) {
           />
         ))}
       </div>
-      <p aria-live="polite" className="mt-3 min-h-[1.6em] text-center text-[15px] text-[color:var(--muted)]">
+      <p aria-live="polite" className="mt-3 min-h-[1.6em] text-center text-[15px] text-[color:var(--muted)] [[data-theme=dark]_&]:text-ink">
         {caption}
       </p>
     </div>

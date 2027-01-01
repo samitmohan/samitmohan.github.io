@@ -10,6 +10,8 @@ function current(): Theme {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+let reveal: ViewTransition | undefined;
+
 /** Flip the theme, revealing the new one as a circle grown from (x, y). Resolves when the reveal ends. */
 export function toggleTheme(x = innerWidth / 2, y = innerHeight / 2) {
   const next: Theme = current() === "dark" ? "light" : "dark";
@@ -28,7 +30,21 @@ export function toggleTheme(x = innerWidth / 2, y = innerHeight / 2) {
   root.setProperty("--vt-r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
   // Marks this transition as the theme switch, so the circle reveal never runs on page navigations.
   document.documentElement.dataset.vt = "theme";
-  return document.startViewTransition(apply).finished.finally(() => delete document.documentElement.dataset.vt);
+  const mine = (reveal = document.startViewTransition(apply));
+  // While a reveal runs the browser gives every click to <html>. End the reveal and hand the click to what is under it.
+  const through = async (e: MouseEvent) => {
+    if (e.target !== document.documentElement) return;
+    mine.skipTransition();
+    await mine.finished;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    if (under instanceof HTMLElement) under.click();
+  };
+  addEventListener("click", through);
+  // A quick second flip cuts the first reveal short; only the newest one may clear the mark.
+  return mine.finished.finally(() => {
+    removeEventListener("click", through);
+    if (reveal === mine) delete document.documentElement.dataset.vt;
+  });
 }
 
 /** Double-click anywhere that is not a control or text the visitor is selecting. */

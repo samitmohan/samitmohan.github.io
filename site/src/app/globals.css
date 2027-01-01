@@ -422,6 +422,30 @@ code[data-theme*=" "] { background-color: transparent !important; }
   .chip:active, .pill:active { scale: 0.97; }
 }
 
+/* The club light behind the pile (Burst.tsx): only in the dark, bursting out of the middle when the lights go. */
+.burst {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 920px;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0.9;
+  transform-origin: 50% 42%;
+  mask: linear-gradient(#000 55%, transparent);
+}
+[data-theme="dark"] .burst { visibility: visible; }
+[data-theme="dark"] .burst ~ header .page-title { text-shadow: 0 0 14px rgba(255, 255, 255, 0.55); }
+@media (prefers-reduced-motion: no-preference) {
+  .burst-go { animation: burst 1.8s var(--ease-out); }
+}
+@keyframes burst {
+  from { opacity: 0; transform: scale(0.25); }
+  30% { opacity: 1; }
+}
+
 /* Things I like: a deck of cards. */
 .deck-card { width: 112px; height: 160px; }
 .deck-card p { font-size: 11px; }

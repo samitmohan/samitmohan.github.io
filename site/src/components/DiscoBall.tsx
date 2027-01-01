@@ -102,13 +102,21 @@ export function DiscoBall() {
     const castCtx = flecks.current!.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let spin = 0.4, vel = 0, hover = 0, raf = 0, last = 0;
+    let left = false; // the pointer went, but maybe only because a reveal covers the page
     const draw = () => {
       drawBall(ctx, spin, isDark());
       drawCast(castCtx, spin, isDark(), Math.min(1, Math.abs(vel) / ROLL));
     };
+    const stop = () => {
+      hover = 0;
+    };
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      if (left && !document.documentElement.dataset.vt) {
+        left = false;
+        if (!button.matches(":hover")) stop();
+      }
       vel = hover + (vel - hover) * Math.exp(-DECAY * dt);
       spin += vel * dt;
       const moving = hover !== 0 || Math.abs(vel) > 0.02;
@@ -125,15 +133,22 @@ export function DiscoBall() {
     };
     const flipped = (e: Event) => {
       if (!(e as CustomEvent).detail) return;
-      if (!still.matches) vel = isDark() ? ROLL : -ROLL;
+      const way = isDark() ? 1 : -1;
+      if (!still.matches) vel = way * ROLL;
+      hover = Math.abs(hover) * way; // a hovered ball keeps turning the way it rolled
+      draw(); // now, or the reveal's first frame shows the old theme's ball
       wake();
     };
     const enter = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      hover = 0.9;
+      left = false;
+      hover = isDark() ? 0.9 : -0.9;
       wake();
     };
-    const leave = () => void (hover = 0);
+    const leave = () => {
+      if (document.documentElement.dataset.vt) left = true;
+      else stop();
+    };
     draw();
     addEventListener("themechange", flipped);
     addEventListener("resize", wake);
@@ -157,7 +172,7 @@ export function DiscoBall() {
         className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-x-1/2 -translate-y-1/2"
         style={{ width: CAST, height: CAST }}
       />
-      <canvas ref={ball} width={PX} height={PX} className="relative block size-7 rounded-full shadow-[2px_4px_6px_rgba(0,0,0,.35)]" />
+      <canvas ref={ball} width={PX} height={PX} className="relative block size-7 rounded-full bg-[radial-gradient(circle_at_35%_30%,#d8d8dc,#55555c)] shadow-[2px_4px_6px_rgba(0,0,0,.35)]" />
     </span>
   );
 }
