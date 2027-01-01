@@ -1,7 +1,8 @@
+import { SITE_URL } from "@/lib/base";
 import type { MetadataRoute } from "next";
 
 export const dynamic = "force-static";
 
 export default function robots(): MetadataRoute.Robots {
-  return { rules: { userAgent: "*", allow: "/" }, sitemap: "https://samitmohan.github.io/sitemap.xml" };
+  return { rules: { userAgent: "*", allow: "/" }, sitemap: `${SITE_URL}/sitemap.xml` };
 }

@@ -1,3 +1,4 @@
+import { asset } from "@/lib/base";
 import fs from "node:fs";
 import path from "node:path";
 import { getPost } from "@/lib/blog";
@@ -42,7 +43,7 @@ export function records(): Trip[] {
       .map((f) => {
         const src = `/assets/images/${dir}/${f}`;
         // Icons and the photo strip use the 420w variant; the large view loads `src`.
-        return { src, thumb: variantUrl(src, 420) };
+        return { src: asset(src), thumb: asset(variantUrl(src, 420)) };
       }),
   })).filter((t) => t.frames.length > 0);
 }

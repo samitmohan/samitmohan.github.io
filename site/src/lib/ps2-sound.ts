@@ -1,3 +1,5 @@
+import { asset } from "@/lib/base";
+
 /**
  * The PS2 startup sound (public/ps2/boot.mp3: the intro swell, then the logo
  * chime at 10.5s with the console's disc-read silence cut out). Playback
@@ -5,7 +7,7 @@
  * only once three.js has loaded: whenever the audio is ready it starts at the
  * scene's current time, so the chime always lands on the logo.
  */
-const SRC = "/ps2/boot.mp3";
+const SRC = asset("/ps2/boot.mp3");
 let bytes: Promise<ArrayBuffer> | null = null;
 
 /** Fetch the file ahead of time (once). */

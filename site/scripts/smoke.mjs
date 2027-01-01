@@ -36,7 +36,7 @@ for (const route of routes) {
     page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()));
     page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
     page.on("pageerror", (e) => errors.push(e.message));
-    const res = await page.goto(base + route, { waitUntil: "networkidle" });
+    const res = await page.goto(new URL(route, base).href, { waitUntil: "networkidle" });
     await page.waitForTimeout(3500); // let reveals and typing settle
     const file = path.join(out, `${route.replace(/\W+/g, "_") || "_"}-${name}${reduced ? "-reduced" : ""}${dark ? "-dark" : ""}.png`);
     await page.screenshot({ path: file, fullPage: true });

@@ -1,5 +1,6 @@
 "use client";
 
+import { asset } from "@/lib/base";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { AfterimagePass } from "three/addons/postprocessing/AfterimagePass.js";
@@ -323,7 +324,7 @@ export function Ps2Boot({ onDone, onStart }: { onDone: () => void; onStart?: () 
       </p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/ps2/ps2-logo.svg"
+        src={asset("/ps2/ps2-logo.svg")}
         alt="PlayStation 2"
         className="pointer-events-none absolute top-1/2 left-1/2 w-[min(58%,420px)] -translate-x-1/2 -translate-y-1/2"
         style={{ opacity: logo }}

@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import type { Element, ElementContent, Root, Text } from "hast";
+import { asset } from "./base";
 import { IMAGE_WIDTHS, SIZES_ATTR, variantUrl } from "./responsive";
 
 const highlighterPromise = createHighlighter({
@@ -135,11 +136,19 @@ function rehypeMediaPerf() {
           // also get a webp at the source's own width, not the original: the posts' PNGs
           // weigh 2-6x their webp (measured 2026-11-27).
           if (!widths.length || widths.at(-1)! < Math.min(dims.width, IMAGE_WIDTHS.at(-1)!)) widths.push(dims.width);
-          props.srcset = widths.map((w) => `${variantUrl(src, w)} ${w}w`).join(", ");
+          props.srcset = widths.map((w) => `${asset(variantUrl(src, w))} ${w}w`).join(", ");
           if (props.sizes === undefined) props.sizes = SIZES_ATTR;
         }
       })
     );
+
+    // Last, once nothing above needs the path on disk: the posts write "/assets/...", the browser asks under the base.
+    visit(tree, "element", (node: Element) => {
+      for (const key of ["src", "poster"]) {
+        const url = node.properties?.[key];
+        if (typeof url === "string" && /^\/(?!\/)/.test(url)) node.properties![key] = asset(url);
+      }
+    });
   };
 }
 

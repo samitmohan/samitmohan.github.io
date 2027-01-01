@@ -1,5 +1,6 @@
 "use client";
 
+import { asset } from "@/lib/base";
 import { useState } from "react";
 import type { Top4 as Data } from "@/lib/top4";
 
@@ -70,7 +71,7 @@ function Panel({ cat, on, shown, data }: { cat: (typeof TABS)[number][0]; on: bo
             <span className={`relative block overflow-hidden rounded-[var(--radius)] bg-surface shadow-[var(--shadow-card)] ${SHAPE[cat].aspect}`}>
               {p.img && shown && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.img} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <img src={asset(p.img)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />
               )}
               {/* Subway bullets: the 1, 2 and 3 run red, the 4 runs green. */}
               <span className={`absolute top-2 left-2 grid size-8 place-items-center rounded-full font-[Helvetica,Arial,sans-serif] text-[19px] leading-none font-bold text-white ${i < 3 ? "bg-[#ee352e]" : "bg-[#00933c]"}`}>

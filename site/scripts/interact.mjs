@@ -6,7 +6,7 @@
 // Each check prints ok/FAIL; the script exits non-zero if any fail.
 import { chromium } from "playwright";
 
-const base = process.argv[2] ?? "http://localhost:3211";
+const base = process.argv[2] ?? "http://localhost:3212/fun";
 const browser = await chromium.launch();
 const [part, parts] = (process.argv[3] ?? "1/1").split("/").map(Number);
 let failed = 0;
@@ -150,7 +150,7 @@ await check("404: the run starts at NaN, and a lower learning rate converges and
   expect((await home.count()) === 0, "a crawling run counts as converged");
   await lr.fill("1.5");
   await home.click();
-  await page.waitForURL(base + "/");
+  await page.waitForURL(base);
 });
 
 await check("nav: the name goes to samitmohan.in, things is home", async (page) => {
@@ -158,7 +158,7 @@ await check("nav: the name goes to samitmohan.in, things is home", async (page) 
   const nav = page.getByRole("navigation", { name: "Main" });
   expect((await nav.getByRole("link", { name: "samit mohan" }).getAttribute("href")) === "https://samitmohan.in", "the name does not go to samitmohan.in");
   await nav.getByRole("link", { name: "things" }).click();
-  await page.waitForURL(base + "/");
+  await page.waitForURL(base);
 });
 
 await check("burst: club light behind the pile in the dark only", async (page) => {
@@ -204,7 +204,7 @@ for (const route of ["/blog", "/blog/week-in-goa"])
 await check("writing: the trips are stops on one line, newest first", async (page) => {
   await page.goto(base + "/blog", { waitUntil: "domcontentloaded" });
   const stops = await page.locator("main ol a").evaluateAll((as) => as.map((a) => a.getAttribute("href").replace(/\/$/, "")));
-  expect(stops.join() === "/blog/week-or-more-in-sikkim,/blog/week-in-goa,/blog/week-in-bombay", stops.join());
+  expect(stops.join() === ["week-or-more-in-sikkim", "week-in-goa", "week-in-bombay"].map((p) => `${new URL(base).pathname}/blog/${p}`).join(), stops.join());
   expect((await page.locator('main a[href*="things-i-like"]').count()) === 0, "things i like is listed");
 });
 

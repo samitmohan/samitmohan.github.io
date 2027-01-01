@@ -1,5 +1,6 @@
 "use client";
 
+import { asset } from "@/lib/base";
 import type { Constraint } from "matter-js";
 import { useEffect, useRef, useState } from "react";
 
@@ -45,7 +46,7 @@ export function Pile({ pieces }: { pieces: PilePiece[] }) {
               imgs.current[i] = n;
             }}
             data-i={i}
-            src={p.src}
+            src={asset(p.src)}
             alt={p.thing}
             draggable={false}
             fetchPriority="low" // hidden until the code that moves them is here, so that goes first

@@ -134,6 +134,8 @@ p { text-wrap: pretty; }
 
 /* Lenis */
 /* In-page jumps (contents links, footnotes) glide; Next turns this off for page navigation. */
+/* A dialog locks the page this way; the room kept for the scrollbar would stay as a bare strip beside it. */
+html[style*="overflow: hidden"] { scrollbar-gutter: auto; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 /* Scrollable widgets keep their scroll to themselves instead of spilling into the page. */

@@ -5,6 +5,9 @@ Next.js static export, deployed by `.github/workflows/pages.yml` on push to `mai
 <user-constraints>
   <constraint added="2026-11-12">
     This is the personal site: Things (deck, trip gallery, #Top4) at `/` and the personal posts at `/blog`.
+    Served at samitmohan.in/fun (Samit, 2027-01-01: "why does it redirect me to github.io?"): basePath is /fun, and the work
+    repo's vercel.json passes /fun through to GitHub Pages; samitmohan.github.io forwards there. A plain src to a file in
+    public/ goes through asset() in src/lib/base.ts. Test with the base http://localhost:PORT/fun. A new page needs a rewrite there.
     The work portfolio is samitmohan.in (repo samitmohan/website). The nav's "samit mohan" goes to samitmohan.in (Samit, 2027-01-01);
     there is no other link.
     Split out of the portfolio on 2026-11-12; the two sites share no code from here on.

@@ -3,6 +3,7 @@ import { JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { ThemeController } from "@/components/ThemeController";
+import { SITE_URL, asset } from "@/lib/base";
 import "./globals.css";
 
 // One family for everything, set as in the minitorch paper: Source Sans 3 for text, titles, meta and UI, JetBrains
@@ -14,14 +15,17 @@ const sansItalic = Source_Sans_3({ subsets: ["latin"], style: "italic", preload:
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", preload: false });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://samitmohan.github.io"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "Samit Mohan", template: "%s - Samit Mohan" },
   description: "Trips, lists, and things that are not about machine learning.",
   openGraph: { type: "website", siteName: "Samit Mohan", images: ["/og/things.png"] },
   twitter: { card: "summary_large_image" },
   // Safari skips SVG favicons, so the PNG is listed too.
-  icons: { icon: [{ url: "/icon0.png", sizes: "32x32" }, { url: "/icon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: asset("/icon0.png"), sizes: "32x32" }, { url: asset("/icon.svg"), type: "image/svg+xml" }], apple: asset("/apple-touch-icon.png") },
 };
+
+// The files are served from GitHub Pages, but the address is samitmohan.in/fun: someone on the old one goes there, same page.
+const moved = `if(location.hostname==="samitmohan.github.io")location.replace("${SITE_URL}"+location.pathname.replace(/(\\/index)?(\\.html|\\/)$/,"")+location.search+location.hash)`;
 
 // Runs before first paint, so the theme never flashes: the visitor's own pick if they made one, else their device's setting.
 const themeBoot = `var t;try{t=localStorage.getItem("theme")}catch(e){}if(t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark"`;
@@ -30,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-theme="light" data-scroll-behavior="smooth" className={`${sans.variable} ${sansItalic.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: moved }} />
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>
       <body>

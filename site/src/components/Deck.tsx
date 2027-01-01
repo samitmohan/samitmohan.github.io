@@ -1,5 +1,6 @@
 "use client";
 
+import { asset } from "@/lib/base";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ART, DRAWN } from "./things-art";
 import { useDialog } from "./useDialog";
@@ -259,7 +260,7 @@ function Back() {
 /** A photo card: the photo fills the face, the line from the post sits under it. */
 function Face({ c, big = false }: { c: Card; big?: boolean }) {
   // The hand's cards are 150px wide at most; they load the 360px copy.
-  const src = c.img && (big ? c.img : c.img.replace("/things/", "/things/sm/"));
+  const src = c.img && asset(big ? c.img : c.img.replace("/things/", "/things/sm/"));
   return (
     <div className="flex size-full flex-col gap-1.5 rounded-[10px] bg-[#fbf8f2] p-1.5 text-left shadow-[0_8px_18px_-8px_rgba(0,0,0,.45)]">
       <div className="card-photo relative min-h-0 flex-1 overflow-hidden rounded-[6px] bg-[#ece6da]">

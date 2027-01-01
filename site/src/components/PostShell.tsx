@@ -1,3 +1,4 @@
+import { SITE_URL, asset } from "@/lib/base";
 import { preload } from "react-dom";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -40,23 +41,23 @@ export function PostShell({ post, toc: headings, children }: { post: PostMeta; t
   // font); fetching the two that most equations use alongside the stylesheet shortens that wait.
   if (post.math)
     for (const f of ["KaTeX_Main-Regular", "KaTeX_Math-Italic"])
-      preload(`/katex/fonts/${f}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "" });
+      preload(asset(`/katex/fonts/${f}.woff2`), { as: "font", type: "font/woff2", crossOrigin: "" });
 
   const schema = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: post.title,
     description: post.description,
-    image: "https://samitmohan.github.io/og/personal.png",
+    image: `${SITE_URL}/og/personal.png`,
     author: { "@type": "Person", name: "Samit Mohan" },
     datePublished: post.date,
-    mainEntityOfPage: `https://samitmohan.github.io/blog/${post.slug}`,
+    mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
   };
 
   return (
     <Page>
       <Burst reading />
-      {post.math && <link rel="stylesheet" href="/katex/katex.min.css" precedence="default" />}
+      {post.math && <link rel="stylesheet" href={asset("/katex/katex.min.css")} precedence="default" />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       {toc.length > 0 && <TocRail toc={headings} />}
       <header>
