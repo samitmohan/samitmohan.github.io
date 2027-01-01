@@ -8,7 +8,9 @@ const PX = 96; // backing pixels of the ball, scaled down by CSS so its edge com
 const CAST = 560; // CSS px of the square the light flecks are drawn in
 // How far the flecks reach at rest: on narrow screens the ball has page text right under it, so they stay near the bar.
 const restReach = () => (innerWidth < 1040 ? 44 : 100);
-const ROLL = 10.7; // rad/s at the start of a roll; with DECAY it turns 30px / 14px radius = 2.1 rad, so it rolls, not slides
+const RADIUS = 14; // CSS px
+const TRAVEL = 30; // CSS px from the light end of the switch to the dark end
+const FAST = 5; // rad/s of roll that throws the flecks all the way out
 const DECAY = 5;
 
 const hash = (a: number, b: number) => {
@@ -25,7 +27,8 @@ const LIGHTS = {
   dark: [[-0.6, 0.15, 0.78, 255, 70, 180, 9], [0.25, 0.5, 0.83, 255, 250, 240, 14], [0.5, -0.35, 0.79, 90, 140, 255, 9]],
 };
 
-function drawBall(ctx: CanvasRenderingContext2D, spin: number, dark: boolean) {
+/** `dark` runs from 0 to 1, so the lights cross-fade while the ball rolls. */
+function drawBall(ctx: CanvasRenderingContext2D, spin: number, dark: number) {
   const img = ctx.createImageData(PX, PX);
   for (let j = 0; j < PX; j++) {
     for (let i = 0; i < PX; i++) {
@@ -44,13 +47,16 @@ function drawBall(ctx: CanvasRenderingContext2D, spin: number, dark: boolean) {
       const lat = latOf(row) + (h - 0.5) * 0.35;
       const lon = ((col + 0.5) / cols) * TAU + spin + (hash(col, row) - 0.5) * 0.35;
       const n = [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
-      const base = dark ? 45 + 45 * h : 60 + 120 * h;
+      const base = dark * (45 + 45 * h) + (1 - dark) * (60 + 120 * h);
       const rgb = [base, base, base * 1.06];
-      for (const [lx, ly, lz, r, g, b, tight] of LIGHTS[dark ? "dark" : "light"]) {
-        const k = Math.max(0, n[0] * lx + n[1] * ly + n[2] * lz) ** tight * (0.35 + 0.65 * h);
-        rgb[0] += r * k;
-        rgb[1] += g * k;
-        rgb[2] += b * k;
+      for (const [lights, share] of [[LIGHTS.light, 1 - dark], [LIGHTS.dark, dark]] as const) {
+        if (!share) continue;
+        for (const [lx, ly, lz, r, g, b, tight] of lights) {
+          const k = Math.max(0, n[0] * lx + n[1] * ly + n[2] * lz) ** tight * (0.35 + 0.65 * h) * share;
+          rgb[0] += r * k;
+          rgb[1] += g * k;
+          rgb[2] += b * k;
+        }
       }
       const shade = (grout ? 0.35 : 1) * (0.5 + 0.5 * Math.sqrt(z2));
       img.data.set([rgb[0] * shade, rgb[1] * shade, rgb[2] * shade, 255], (j * PX + i) * 4);
@@ -101,11 +107,15 @@ export function DiscoBall() {
     const ctx = canvas.getContext("2d")!;
     const castCtx = flecks.current!.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
+    // CSS slides the ball along the switch (Nav.tsx); its turn is read from where it is, so it always rolls, never skids.
+    const slider = getComputedStyle(canvas.closest("[data-roll]")!);
+    const place = () => parseFloat(slider.translate) || 0;
     let spin = 0.4, vel = 0, hover = 0, raf = 0, last = 0;
+    let at = place(), flare = 0, mix = isDark() ? 1 : 0;
     let left = false; // the pointer went, but maybe only because a reveal covers the page
     const draw = () => {
-      drawBall(ctx, spin, isDark());
-      drawCast(castCtx, spin, isDark(), Math.min(1, Math.abs(vel) / ROLL));
+      drawBall(ctx, spin, mix);
+      drawCast(castCtx, spin, isDark(), flare);
     };
     const stop = () => {
       hover = 0;
@@ -118,15 +128,25 @@ export function DiscoBall() {
         if (!button.matches(":hover")) stop();
       }
       vel = hover + (vel - hover) * Math.exp(-DECAY * dt);
-      spin += vel * dt;
-      const moving = hover !== 0 || Math.abs(vel) > 0.02;
-      if (!moving) vel = 0;
+      const was = at;
+      at = place();
+      const turn = (at - was) / RADIUS;
+      spin += vel * dt + turn;
+      const speed = dt > 0 ? Math.min(1, Math.abs(turn) / dt / FAST) : 0;
+      flare += (speed - flare) * (1 - Math.exp(-12 * dt));
+      const dark = isDark();
+      mix = dark ? Math.min(1, mix + dt / 0.4) : Math.max(0, mix - dt / 0.4);
+      const moving = hover !== 0 || Math.abs(vel) > 0.02 || flare > 0.01 || mix !== (dark ? 1 : 0) || Math.abs(at - (dark ? TRAVEL : 0)) > 0.05;
+      if (!moving) vel = flare = 0;
       draw();
       raf = moving ? requestAnimationFrame(frame) : 0;
     };
     // No frames run while the ball is at rest.
     const wake = () => {
-      if (still.matches) return draw();
+      if (still.matches) {
+        mix = isDark() ? 1 : 0;
+        return draw();
+      }
       if (raf) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
@@ -134,9 +154,8 @@ export function DiscoBall() {
     const flipped = (e: Event) => {
       if (!(e as CustomEvent).detail) return;
       const way = isDark() ? 1 : -1;
-      if (!still.matches) vel = way * ROLL;
       hover = Math.abs(hover) * way; // a hovered ball keeps turning the way it rolled
-      draw(); // now, or the reveal's first frame shows the old theme's ball
+      draw(); // now, or the reveal opens on the old theme's flecks
       wake();
     };
     const enter = (e: PointerEvent) => {
@@ -172,7 +191,7 @@ export function DiscoBall() {
         className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-x-1/2 -translate-y-1/2"
         style={{ width: CAST, height: CAST }}
       />
-      <canvas ref={ball} width={PX} height={PX} className="relative block size-7 rounded-full bg-[radial-gradient(circle_at_35%_30%,#d8d8dc,#55555c)] shadow-[2px_4px_6px_rgba(0,0,0,.35)]" />
+      <canvas ref={ball} data-ball width={PX} height={PX} className="relative block size-7 rounded-full bg-[radial-gradient(circle_at_35%_30%,#d8d8dc,#55555c)] shadow-[2px_4px_6px_rgba(0,0,0,.35)]" />
     </span>
   );
 }

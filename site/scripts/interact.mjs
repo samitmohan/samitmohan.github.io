@@ -116,6 +116,30 @@ await check("theme switch: the whole page has changed on the reveal's first fram
   }
 });
 
+await check("theme switch: one ball, rolling the whole way without a jump", async (page) => {
+  await page.goto(base + "/");
+  await page.waitForTimeout(1500);
+  for (const end of [30, 0]) {
+    await page.evaluate(() => {
+      window.roll = [];
+      const ball = document.querySelector("[data-ball]"), from = ball.closest("button").getBoundingClientRect().left + 2;
+      const t0 = performance.now();
+      const look = () => {
+        window.roll.push([ball.getBoundingClientRect().left - from, document.documentElement.dataset.vt ? getComputedStyle(ball).viewTransitionName : "ball"]);
+        if (performance.now() - t0 < 1300) requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.getByRole("button", { name: "switch light and dark" }).click();
+    await page.waitForTimeout(1400);
+    const roll = await page.evaluate(() => window.roll);
+    const step = Math.max(...roll.slice(1).map(([x], i) => Math.abs(x - roll[i][0])));
+    expect(step < 10, `the ball jumps ${step.toFixed(1)}px in one frame`);
+    expect(Math.abs(roll.at(-1)[0] - end) < 0.5, `it stops at ${roll.at(-1)[0]}px, not ${end}`);
+    expect(roll.every(([, name]) => name === "ball"), "the ball is inside the page's picture during the reveal");
+  }
+});
+
 await check("404: the run starts at NaN, and a lower learning rate converges and shows the way home", async (page) => {
   await page.goto(base + "/no-such-page");
   const home = page.getByRole("link", { name: "converged, go home" });

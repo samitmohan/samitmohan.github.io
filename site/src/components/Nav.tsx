@@ -28,11 +28,6 @@ export function Nav() {
     addEventListener("themechange", read);
     return () => removeEventListener("themechange", read);
   }, []);
-  // The new theme spreads from the ball itself, so a keyboard press starts it in the same place as a click.
-  const flip = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const b = e.currentTarget.getBoundingClientRect();
-    toggleTheme(b.left + b.width / 2, b.top + b.height / 2);
-  };
   const link = (href: string, label: string, className: string) => (
     <Link
       href={href}
@@ -62,14 +57,14 @@ export function Nav() {
         {/* First in the markup, last on screen: the links paint after it, so the flecks fall behind the words. */}
         <button
           type="button"
-          onClick={flip}
+          onClick={() => toggleTheme()}
           aria-label="switch light and dark"
           aria-pressed={dark}
           title="lights (or double-click anywhere)"
           className="order-last block h-8 w-[62px] shrink-0 rounded-full bg-surface-2 p-0.5 shadow-[inset_0_3px_5px_rgba(0,0,0,.28)]"
         >
           {/* data-theme moves the ball, not state, so a saved dark theme paints in place instead of rolling on load. */}
-          <span data-roll className="block w-7 transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none [[data-theme=dark]_&]:translate-x-[30px]">
+          <span data-roll className="block w-7 transition-transform duration-700 ease-[cubic-bezier(.45,0,.2,1)] motion-reduce:transition-none [[data-theme=dark]_&]:translate-x-[30px]">
             <DiscoBall />
           </span>
         </button>
