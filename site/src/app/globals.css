@@ -98,6 +98,7 @@
 
 html {
   background: var(--bg);
+  scrollbar-gutter: stable; /* short and long pages are equally wide, so nothing shifts between them */
   -webkit-text-size-adjust: 100%;
   /* Clears the 48px nav with 40px to spare for anything scrolled into view: focus, anchors, j/k. */
   scroll-padding-top: 88px;
@@ -433,8 +434,11 @@ code[data-theme*=" "] { background-color: transparent !important; }
   pointer-events: none;
   visibility: hidden;
   opacity: 0.9;
-  transform-origin: 50% 42%;
-  mask: linear-gradient(#000 55%, transparent);
+  /* A soft circle that opens from the middle, and a fade at the foot. Scaling the canvas instead would show its edges. */
+  mask:
+    radial-gradient(circle at 50% 42%, #000 var(--burst-r), transparent calc(var(--burst-r) + 260px)),
+    linear-gradient(#000 55%, transparent);
+  mask-composite: intersect;
 }
 [data-theme="dark"] .burst { visibility: visible; }
 [data-theme="dark"] .burst ~ header .page-title { text-shadow: 0 0 14px rgba(255, 255, 255, 0.55); }
@@ -442,8 +446,13 @@ code[data-theme*=" "] { background-color: transparent !important; }
   .burst-go { animation: burst 1.8s var(--ease-out); }
 }
 @keyframes burst {
-  from { opacity: 0; transform: scale(0.25); }
+  from { --burst-r: -260px; }
   30% { opacity: 1; }
+}
+@property --burst-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 1600px;
 }
 
 /* Things I like: a deck of cards. */
@@ -511,7 +520,6 @@ code[data-theme*=" "] { background-color: transparent !important; }
 @keyframes ps2-load { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 @keyframes ps2-photo { from { opacity: 0; } }
 .ps2-boot { background: #050b1c; }
-@keyframes ps2-blink { 50% { opacity: 0.25; } }
 @keyframes ps2-flash { from { opacity: 0.9; } to { opacity: 0; } }
 @keyframes ps2-on { from { opacity: 0; } }
 @keyframes top4-in { from { opacity: 0; transform: translateY(26px) rotate(-6deg) scale(.94); } }

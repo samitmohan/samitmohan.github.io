@@ -26,7 +26,9 @@ Next.js static export, deployed by `.github/workflows/pages.yml` on push to `mai
     The pile jumps when the lights go out. Section heads on Things are 15px and left-aligned. The gallery's start screen
     shows the saves dimly. In the dark a burst of club light sits behind the pile (Burst.tsx, after the Club Kid
     poster; Samit: "i love the club kid burst"). #Top4's numbers are subway bullets (1 2 3 red, 4 green), and the writing
-    page draws the trips as stops on one line, newest first: Samit likes New York. No Sikkim pointer on the front page (Samit: "people can just go to writing").
+    page draws the trips as stops on one line, newest first: Samit likes New York. On lights out the burst, the pile and the deck's fan move as one beat.
+    Nothing on the page moves on its own. The PS2 boot plays once per visitor, with a skip. things-i-like is not listed on
+    /blog (the deck is that post), and the deck has no "pick a card" button. No Sikkim pointer on the front page (Samit: "people can just go to writing").
   </constraint>
 </user-constraints>
 

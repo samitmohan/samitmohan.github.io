@@ -4,10 +4,9 @@ import type { PostMeta } from "@/lib/blog";
 
 const month = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
-/** The trips as stops on one subway line, newest first with its stop filled in; then whatever is not a trip. */
+/** The trips as stops on one subway line, newest first with its stop filled in. things i like is not listed: the deck on Things is that post. */
 export function PostList({ posts }: { posts: PostMeta[] }) {
   const trips = posts.filter((p) => p.tags.includes("personal"));
-  const rest = posts.filter((p) => !trips.includes(p));
   return (
     <Page>
       <header>
@@ -22,27 +21,14 @@ export function PostList({ posts }: { posts: PostMeta[] }) {
               className={`absolute top-[14px] left-0 size-5 rounded-full border-[3px] ${i === 0 ? "border-accent bg-accent ring-3 ring-[var(--accent-soft)]" : "border-ink bg-bg"}`}
               aria-hidden
             />
-            <Row post={p} />
+            <Link href={`/blog/${p.slug}`} prefetch={false} className="group grid grid-cols-[1fr_auto] gap-x-4 py-3">
+              <span className="text-ink transition-colors group-hover:text-accent">{p.title}</span>
+              <span className="meta self-baseline">{month(p.date)}</span>
+              {p.description && <span className="col-span-2 mt-0.5 line-clamp-1 text-[14px]">{p.description}</span>}
+            </Link>
           </li>
         ))}
       </ol>
-      <ul className="mt-10">
-        {rest.map((p) => (
-          <li key={p.slug} className="pl-10">
-            <Row post={p} />
-          </li>
-        ))}
-      </ul>
     </Page>
-  );
-}
-
-function Row({ post: p }: { post: PostMeta }) {
-  return (
-    <Link href={`/blog/${p.slug}`} prefetch={false} className="group grid grid-cols-[1fr_auto] gap-x-4 py-3">
-      <span className="text-ink transition-colors group-hover:text-accent">{p.title}</span>
-      <span className="meta self-baseline">{month(p.date)}</span>
-      {p.description && <span className="col-span-2 mt-0.5 line-clamp-1 text-[14px]">{p.description}</span>}
-    </Link>
   );
 }

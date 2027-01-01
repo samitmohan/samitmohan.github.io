@@ -30,6 +30,8 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
   const [bootLayer, setBootLayer] = useState(false);
   // Sound is opt-in; the choice is remembered.
   const [sound, setSound] = useState(false);
+  // The boot plays for a first visit; after that the start button goes straight to the saves.
+  const [seen, setSeen] = useState(false);
   const stopSound = useRef<(() => void) | null>(null);
   const bootStart = useRef<number | null>(null);
   useEffect(() => {
@@ -38,6 +40,7 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
   useEffect(() => {
     try {
       setSound(localStorage.getItem("ps2-sound") === "on");
+      setSeen(localStorage.getItem("ps2-seen") === "yes");
     } catch {}
     return () => stopSound.current?.();
   }, []);
@@ -80,7 +83,7 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
   const viewer = useDialog(trip !== null);
 
   const power = () => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setPhase("dash");
+    if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) return setPhase("dash");
     setBootLayer(true);
     setPhase("boot");
     // The click that powers on is the gesture browsers require before audio.
@@ -91,6 +94,10 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
     stopSound.current?.();
     stopSound.current = null;
     setPhase("dash");
+    setSeen(true);
+    try {
+      localStorage.setItem("ps2-seen", "yes");
+    } catch {}
     setTimeout(() => setBootLayer(false), 1000);
   };
 
@@ -114,13 +121,14 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
                 </span>
               ))}
             </span>
-            {/* Only the glyph blinks; the words stay at full contrast. */}
+            {/* The glyph lights up like a pressed button under the pointer. */}
             <span className="ps2-text text-[12px] tracking-[.3em] uppercase">
-              press <span className="inline-block animate-[ps2-blink_1.8s_ease-in-out_infinite] text-[#ff6b6b]">◯</span> to start
+              press <span className="inline-block text-[#ff6b6b] opacity-70 transition-[opacity,text-shadow] duration-300 group-hover:opacity-100 group-hover:[text-shadow:0_0_12px_#ff6b6b] group-focus-visible:opacity-100 group-focus-visible:[text-shadow:0_0_12px_#ff6b6b]">◯</span> to start
             </span>
           </button>
         )}
-        {phase === "off" && (
+        {/* Only the boot has sound. */}
+        {phase === "off" && !seen && (
           <button
             type="button"
             onClick={toggleSound}
@@ -144,7 +152,9 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
           <div className="absolute inset-0 transition-opacity duration-1000 ease-out" style={{ opacity: phase === "dash" ? 0 : 1 }}>
             <Ps2Boot onDone={toDash} onStart={() => (bootStart.current = performance.now())} />
             {phase === "boot" && (
-              <button type="button" onClick={toDash} className="absolute inset-0" aria-label="Skip to the memory card" />
+              <button type="button" onClick={toDash} className="absolute inset-0" aria-label="Skip to the memory card">
+                <span className="ps2-dim absolute right-4 bottom-4 rounded-full bg-white/10 px-2.5 py-1 text-[11px] tracking-[.12em] uppercase">skip</span>
+              </button>
             )}
           </div>
         )}

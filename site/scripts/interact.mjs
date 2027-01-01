@@ -1,16 +1,19 @@
 // Exercises the interactive pieces in a real browser against the static export.
 //
 //   npx serve out -l 3211 &
-//   node scripts/interact.mjs [baseUrl]
+//   node scripts/interact.mjs [baseUrl] [part/parts]   e.g. 1/3, 2/3 and 3/3 side by side
 //
 // Each check prints ok/FAIL; the script exits non-zero if any fail.
 import { chromium } from "playwright";
 
 const base = process.argv[2] ?? "http://localhost:3211";
 const browser = await chromium.launch();
+const [part, parts] = (process.argv[3] ?? "1/1").split("/").map(Number);
 let failed = 0;
+let nth = 0;
 
 async function check(name, fn, opts = {}) {
+  if (nth++ % parts !== part - 1) return;
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...opts });
   const page = await ctx.newPage();
   const errors = [];
@@ -81,6 +84,18 @@ await check("light switch: three quick clicks flip three times", async (page) =>
   expect(flips === 3, `${flips} flips`);
 });
 
+await check("footer: the same garden stays through a page change", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 2600 }); // tall enough to have the footer in view
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  const garden = page.locator("footer canvas");
+  await garden.waitFor({ timeout: 8000 });
+  await garden.evaluate((c) => (c.dataset.kept = c.width));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "writing" }).click();
+  await page.waitForURL(/\/blog/);
+  const [kept, now] = await garden.evaluate((c) => [c.dataset.kept, String(c.width)]);
+  expect(kept === now, `the garden was ${kept}px wide, now ${now}px`);
+});
+
 await check("404: the run starts at NaN, and a lower learning rate converges and shows the way home", async (page) => {
   await page.goto(base + "/no-such-page");
   const home = page.getByRole("link", { name: "converged, go home" });
@@ -120,7 +135,7 @@ await check("writing: the trips are stops on one line, newest first", async (pag
   await page.goto(base + "/blog", { waitUntil: "domcontentloaded" });
   const stops = await page.locator("main ol a").evaluateAll((as) => as.map((a) => a.getAttribute("href").replace(/\/$/, "")));
   expect(stops.join() === "/blog/week-or-more-in-sikkim,/blog/week-in-goa,/blog/week-in-bombay", stops.join());
-  expect((await page.locator("main ul a").count()) === 1, "things i like is missing under the line");
+  expect((await page.locator('main a[href*="things-i-like"]').count()) === 0, "things i like is listed");
 });
 
 await check("pile: the heap jumps when the lights go out, settles again, and stays put when they come on", async (page) => {
@@ -155,6 +170,20 @@ await check("pile: the heap jumps when the lights go out, settles again, and sta
   return `rose ${up}px, then settled`;
 });
 
+await check("deck: the hand fans open when the lights go out, and stays still when they come on", async (page) => {
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(2500);
+  const flip = page.getByRole("button", { name: "switch light and dark" });
+  const fanning = () => page.locator("button.deck-card").evaluateAll((cs) => cs.filter((c) => c.getAnimations().some((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.playState === "running")).length);
+  await flip.click();
+  await page.waitForTimeout(300);
+  const dark = await fanning();
+  await page.waitForTimeout(1500);
+  await flip.click();
+  await page.waitForTimeout(300);
+  expect(dark === 7 && (await fanning()) === 0, `${dark} cards fanning in the dark, ${await fanning()} in the light`);
+});
+
 await check("deck: clicking a card turns it over and opens its photo; shuffle deals a new hand", async (page) => {
   await page.goto(base + "/");
   await page.getByRole("heading", { name: "Things I like" }).scrollIntoViewIfNeeded();
@@ -171,7 +200,7 @@ await check("deck: clicking a card turns it over and opens its photo; shuffle de
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "detached", timeout: 3000 });
   await page.getByRole("button", { name: "shuffle" }).click();
-  await page.waitForTimeout(2400);
+  await page.waitForTimeout(1250);
   const down = await page.getByRole("button", { name: /face down/ }).count();
   expect(down === 7, `expected a fresh face-down hand of 7, saw ${down}`);
   return `"${name}"`;
@@ -223,13 +252,15 @@ await check("deck: shuffle deals seven cards not in the last hand; another never
   let prev = await handNow();
   for (let r = 0; r < 5; r++) {
     await page.getByRole("button", { name: "shuffle" }).click();
-    await page.waitForTimeout(2400);
+    await page.waitForTimeout(1250);
     const next = await handNow();
     const kept = [...next].filter((t) => prev.has(t));
     expect(next.size === 7 && kept.length === 0, `shuffle ${r + 1}: ${next.size} cards, ${kept.length} carried over (${kept.join("; ")})`);
     prev = next;
   }
-  await page.getByRole("button", { name: "pick a card" }).click();
+  await page.reload(); // the hands read above count as shown
+  await page.waitForTimeout(1500);
+  await page.locator("button.deck-card").last().click();
   const dialog = page.getByRole("dialog");
   await dialog.waitFor({ timeout: 3000 });
   const total = await page.locator("details ul button").count();
@@ -243,11 +274,11 @@ await check("deck: shuffle deals seven cards not in the last hand; another never
   return `5 shuffles with no carry-over; ${total} picks, all different`;
 });
 
-await check("pick a card shows one with its caption", async (page) => {
+await check("an open card covers the whole window", async (page) => {
   await page.goto(base + "/");
   await page.getByRole("heading", { name: "Things I like" }).scrollIntoViewIfNeeded();
   await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: "pick a card" }).click();
+  await page.locator("button.deck-card").last().click();
   const dialog = page.getByRole("dialog");
   await dialog.waitFor({ timeout: 3000 });
   // The backdrop must cover the whole viewport, not just the section it lives in.
@@ -291,7 +322,11 @@ await check("gallery: a memory-card save opens and pages through photos", async 
   await page.getByRole("dialog").waitFor({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await page.getByRole("group", { name: "Memory card" }).getByRole("button", { name: /^back$/ }).click();
-  await page.getByRole("button", { name: "Start the memory card" }).waitFor({ timeout: 3000 });
+  // Once seen, the boot is not played again, in this visit or the next.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(2000);
+  await page.getByRole("button", { name: "Start the memory card" }).click();
+  await page.getByRole("group", { name: "Memory card" }).waitFor({ timeout: 1000 });
 });
 
 for (const [w, h] of [[1440, 900], [390, 844]]) {
@@ -337,7 +372,7 @@ await check("things I like cards are the post's own bullets", async (page) => {
       seen.add(t);
     }
     await page.getByRole("button", { name: "shuffle" }).click();
-    await page.waitForTimeout(2400);
+    await page.waitForTimeout(1250);
   }
   expect(seen.size === bullets, `saw ${seen.size} of ${bullets} bullets across the deck`);
   return `${seen.size}/${bullets} cards, all verbatim`;

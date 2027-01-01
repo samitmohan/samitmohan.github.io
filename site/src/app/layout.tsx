@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Source_Sans_3 } from "next/font/google";
+import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { ThemeController } from "@/components/ThemeController";
 import "./globals.css";
@@ -37,7 +38,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <ThemeController />
         <Nav />
-        {children}
+        {/* Clipped sideways: on a phone, cards and things in mid-air can pass the edge. */}
+        <div className="flex min-h-dvh flex-col overflow-x-clip">
+          {children}
+          {/* Here and not in each page, so the garden stays as it is while the page above it changes. */}
+          <div className="mt-auto">
+            <Footer />
+          </div>
+        </div>
       </body>
     </html>
   );

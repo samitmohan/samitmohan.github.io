@@ -15,7 +15,8 @@ type Phase = "idle" | "gather" | "riffle" | "deal";
  * down in a fan; click a card to turn it over. Each face is Samit's photo of
  * the thing (a drawing stands in for a thing with no photo yet). Shuffle gathers the hand,
  * riffles, and deals the next seven, so the whole deck comes round before
- * anything repeats. "Pick a card" pulls one at random and shows it off.
+ * anything repeats. An open card's "another" pulls one at random. When the
+ * lights go out, the hand fans open along with the burst and the pile.
  */
 export function Deck({ things, photos = {} }: { things: string[]; photos?: Record<string, string> }) {
   const deck = useMemo<Card[]>(
@@ -47,6 +48,7 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
   const [live, setLive] = useState("");
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const still = useRef(false);
+  const table = useRef<HTMLDivElement>(null);
 
   const cards = hand.map((i) => deck[i]);
   // Escape is handled below; the hook traps focus, locks scroll and hands focus back.
@@ -61,11 +63,27 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
 
   useEffect(() => {
     still.current = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t = setTimeout(() => setPhase("idle"), still.current ? 0 : 900);
+    const t = setTimeout(() => setPhase("idle"), still.current ? 0 : 550);
     return () => {
       clearTimeout(t);
       timers.current.forEach(clearTimeout);
     };
+  }, []);
+
+  useEffect(() => {
+    const fanOut = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== "dark" || still.current) return;
+      table.current!.querySelectorAll<HTMLElement>(":scope > button").forEach((card, i) =>
+        card.animate([{ transform: "translate(-50%, 60px) rotate(0deg) scale(.85)" }, {}], {
+          duration: 900,
+          delay: i * 30,
+          easing: "cubic-bezier(.3,1.5,.5,1)", // a little past open, then back
+          fill: "backwards",
+        }),
+      );
+    };
+    addEventListener("themechange", fanOut);
+    return () => removeEventListener("themechange", fanOut);
   }, []);
 
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, still.current ? 0 : ms));
@@ -85,18 +103,21 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
     if (phase !== "idle") return;
     setPicked(null);
     setPhase("gather");
-    later(() => setPhase("riffle"), 380);
+    later(() => setPhase("riffle"), 180);
     later(() => {
       setUp(new Set());
       // None of the cards just on the table come back in the next hand.
       setHand((h) => draw(pile, HAND, new Set(h)));
       setRound((r) => r + 1);
       setPhase("deal");
-    }, 1250);
-    later(() => setPhase("idle"), 2150);
+    }, 600);
+    later(() => setPhase("idle"), 1000);
   };
 
   const open = (c: Card) => {
+    // However a card was opened, "another" does not show it again until the rest have been round.
+    if (!pickPile.current.length) pickPile.current = randomOrder(deck.length);
+    pickPile.current = pickPile.current.filter((i) => deck[i] !== c);
     setPicked(c);
     setLive(c.text);
   };
@@ -114,7 +135,7 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
     if (up.has(i)) return open(cards[i]);
     setUp((s) => new Set(s).add(i));
     setLive(cards[i].text);
-    later(() => setPicked(cards[i]), 520);
+    later(() => open(cards[i]), 520);
   };
 
   // Fan geometry: an arc of seven, centred, gathered to one stack between hands.
@@ -128,7 +149,7 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
     <div className="relative">
       <h2 className="text-[15px]">Things I like</h2>
 
-      <div className="relative mx-auto mt-8 h-[330px] max-w-[620px] [--spread:min(30px,calc((100vw_-_198px)_/_6))] [--tilt:5deg] max-[379px]:[--tilt:3.5deg] sm:h-[360px] sm:[--spread:64px] sm:[--tilt:7deg]" style={{ perspective: "1400px" }}>
+      <div ref={table} className="relative mx-auto mt-8 h-[330px] max-w-[620px] [--spread:min(30px,calc((100vw_-_198px)_/_6))] [--tilt:5deg] max-[379px]:[--tilt:3.5deg] sm:h-[360px] sm:[--spread:64px] sm:[--tilt:7deg]" style={{ perspective: "1400px" }}>
         {/* the riffle: two half-stacks that split apart and fall back together */}
         {phase === "riffle" &&
           Array.from({ length: 12 }, (_, j) => (
@@ -136,8 +157,8 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
               key={j}
               className="deck-card absolute top-6 left-1/2"
               style={{
-                animation: `riffle-${j % 2 ? "r" : "l"} 820ms cubic-bezier(.5,0,.3,1) both`,
-                animationDelay: `${(j >> 1) * 28}ms`,
+                animation: `riffle-${j % 2 ? "r" : "l"} 350ms cubic-bezier(.5,0,.3,1) both`,
+                animationDelay: `${(j >> 1) * 14}ms`,
                 zIndex: j,
               }}
             >
@@ -155,9 +176,10 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
               className="deck-card group absolute top-6 left-1/2 origin-[50%_120%] transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)]"
               style={{
                 transform: fan(i),
-                transitionDelay: phase === "deal" ? `${i * 70}ms` : "0ms",
+                transitionDuration: phase === "gather" ? "180ms" : undefined,
+                transitionDelay: phase === "deal" ? `${i * 25}ms` : "0ms",
                 zIndex: i,
-                animation: phase === "deal" ? `deal-in 600ms cubic-bezier(.16,1,.3,1) ${i * 70}ms both` : undefined,
+                animation: phase === "deal" ? `deal-in 360ms cubic-bezier(.16,1,.3,1) ${i * 25}ms both` : undefined,
               }}
             >
               <div className="relative size-full transition-transform duration-300 group-hover:-translate-y-5">
@@ -181,9 +203,6 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
       <div className="flex justify-center gap-2">
         <button type="button" className="pill" onClick={shuffle} disabled={phase !== "idle"}>
           shuffle
-        </button>
-        <button type="button" className="pill" onClick={pick} disabled={phase !== "idle"}>
-          pick a card
         </button>
       </div>
       <details className="group mt-6">
