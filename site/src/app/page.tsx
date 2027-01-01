@@ -41,14 +41,14 @@ export default function Home() {
         <Deck things={list} photos={THING_PHOTOS} />
       </section>
 
-      <section id="gallery" className="mt-28">
-        <h2 className="text-center font-serif text-[clamp(40px,7vw,64px)] leading-none font-normal">Gallery</h2>
-        <div className="mt-10">
+      <section id="gallery" className="mt-20">
+        <h2 className="text-[15px]">Gallery</h2>
+        <div className="mt-4">
           <MemoryCard trips={records()} />
         </div>
       </section>
 
-      <section id="top4" className="mt-28">
+      <section id="top4" className="mt-20">
         <Top4 data={top4} />
       </section>
     </Page>

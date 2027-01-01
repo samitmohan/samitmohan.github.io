@@ -30,6 +30,83 @@ const expect = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
 
+await check("the disco ball rolls across its slot, flips the theme, then stops drawing", async (page) => {
+  await page.goto(base + "/");
+  const button = page.getByRole("button", { name: "switch light and dark" });
+  const ball = button.locator("canvas").last();
+  const pixels = () => ball.evaluate((c) => c.toDataURL());
+  const x0 = (await ball.boundingBox()).x;
+  await button.click();
+  await page.mouse.move(700, 450);
+  await page.waitForTimeout(2500);
+  expect((await page.getAttribute("html", "data-theme")) === "dark", "click did not flip to dark");
+  const x1 = (await ball.boundingBox()).x;
+  expect(Math.abs(x1 - x0 - 30) < 1, `ball moved ${x1 - x0}px, not 30`);
+  const rest = await pixels();
+  await page.waitForTimeout(300);
+  expect((await pixels()) === rest, "still drawing at rest");
+});
+
+await check("phone: the light switch is one tap away, and the nav leaves while reading down", async (page) => {
+  await page.goto(base + "/blog/week-in-goa");
+  const button = page.getByRole("button", { name: "switch light and dark" });
+  await button.tap();
+  await page.waitForTimeout(900);
+  expect((await page.getAttribute("html", "data-theme")) === "dark", "a tap did not flip to dark");
+  await page.evaluate(() => scrollTo({ top: 900, behavior: "instant" }));
+  await page.waitForTimeout(500);
+  const b = await button.boundingBox();
+  expect(b.y + b.height < 0, `while reading down the switch still sits at y=${b.y}`);
+  await page.evaluate(() => scrollBy({ top: -200, behavior: "instant" }));
+  await page.waitForTimeout(500);
+  expect((await button.boundingBox()).y >= 0, "scrolling up did not bring the nav back");
+}, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+await check("404: the run starts at NaN, and a lower learning rate converges and shows the way home", async (page) => {
+  await page.goto(base + "/no-such-page");
+  const home = page.getByRole("link", { name: "converged, go home" });
+  expect(/NaN/.test(await page.locator("main [aria-live]").innerText()), "does not start diverged");
+  expect((await home.count()) === 0, "the way home shows before converging");
+  const lr = page.getByRole("slider", { name: /learning rate/ });
+  await lr.fill("0.05");
+  expect((await home.count()) === 0, "a crawling run counts as converged");
+  await lr.fill("1.5");
+  await home.click();
+  await page.waitForURL(base + "/");
+});
+
+await check("pile: the heap jumps when the lights go out, settles again, and stays put when they come on", async (page) => {
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  const ys = () => page.locator("img[data-i]").evaluateAll((els) => els.map((e) => new DOMMatrix(e.style.transform).f));
+  const settle = async () => {
+    let last = "";
+    for (let k = 0; k < 40; k++) {
+      await page.waitForTimeout(400);
+      const now = (await ys()).map(Math.round).join();
+      if (now === last && !/NaN/.test(now) && (await page.locator('img[data-i="0"]').evaluate((e) => e.style.visibility === "visible"))) return ys();
+      last = now;
+    }
+    throw new Error("the heap never settles");
+  };
+  const flip = page.getByRole("button", { name: "switch light and dark" });
+  const highest = async (from) => {
+    let up = 0;
+    for (let k = 0; k < 12; k++) {
+      await page.waitForTimeout(80);
+      up = Math.max(up, ...(await ys()).map((y, i) => from[i] - y));
+    }
+    return Math.round(up);
+  };
+  const rest = await settle();
+  await flip.click();
+  const up = await highest(rest);
+  const landed = await settle();
+  await flip.click();
+  const still = await highest(landed);
+  expect(up > 60 && still < 3, `rose ${up}px going dark, ${still}px going light`);
+  return `rose ${up}px, then settled`;
+});
+
 await check("deck: clicking a card turns it over and opens its photo; shuffle deals a new hand", async (page) => {
   await page.goto(base + "/");
   await page.getByRole("heading", { name: "Things I like" }).scrollIntoViewIfNeeded();

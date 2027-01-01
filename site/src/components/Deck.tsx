@@ -126,9 +126,7 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
 
   return (
     <div className="relative">
-      <div className="text-center">
-        <h2 className="font-serif text-[clamp(40px,7vw,64px)] leading-none font-normal">Things I like</h2>
-      </div>
+      <h2 className="text-[15px]">Things I like</h2>
 
       <div className="relative mx-auto mt-8 h-[330px] max-w-[620px] [--spread:min(30px,calc((100vw_-_198px)_/_6))] [--tilt:5deg] max-[379px]:[--tilt:3.5deg] sm:h-[360px] sm:[--spread:64px] sm:[--tilt:7deg]" style={{ perspective: "1400px" }}>
         {/* the riffle: two half-stacks that split apart and fall back together */}

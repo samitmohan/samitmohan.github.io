@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Tokens. Light is warm paper with red ink; dark is a neutral near-black.
+   Tokens. Light is a pale green paper with green ink; dark is a near-black.
    `data-theme` on <html> wins over the OS once someone switches.
    ------------------------------------------------------------------ */
 
 :root {
-  --bg: #fbfaf7;
+  --bg: #f7f9ec;
   --ink: #111111;
-  --body: #5c5b57; /* >= 5.5:1 on every light background, cards and theme tints included */
+  --body: #5c5b57; /* >= 5.5:1 on every light background, cards included */
   --prose: #2b2a27; /* post body text: darker than --body for long reading */
   --muted: #696762; /* >= 4.6:1, the AA floor for 12px meta text */
-  /* Mixed from the paper so cards and widgets pick up each theme's tint. */
+  /* Mixed from the paper so cards and widgets pick up its tint. */
   --surface: color-mix(in srgb, var(--ink) 4%, var(--bg));
   --surface-2: color-mix(in srgb, var(--ink) 5.5%, var(--bg));
   --hairline: rgba(0, 0, 0, 0.1);
-  --accent: #c8102e; /* crimson, the default theme */
-  --accent-soft: rgba(200, 16, 46, 0.1);
+  --accent: #4b6d00; /* green, the one accent */
+  --accent-soft: rgba(75, 109, 0, 0.12);
   --paper: #ffffff;
   --shadow-card: 0 0 0 1px var(--hairline);
   --radius: 6px;
@@ -46,28 +46,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0a0a0a;
+    --bg: #0b0c07;
     --ink: #ededed;
     --body: #a1a1a1;
     --prose: #d4d4d4;
     --muted: #858585;
     --hairline: rgba(255, 255, 255, 0.12);
-    --accent: #ff4d6d;
-    --accent-soft: rgba(255, 77, 109, 0.14);
+    --accent: #b9e85c;
+    --accent-soft: rgba(185, 232, 92, 0.16);
     --paper: #161616;
     --shadow-card: 0 0 0 1px var(--hairline);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0a0a0a;
+  --bg: #0b0c07;
   --ink: #ededed;
   --body: #a1a1a1;
   --prose: #d4d4d4;
   --muted: #858585;
   --hairline: rgba(255, 255, 255, 0.12);
-  --accent: #ff4d6d;
-  --accent-soft: rgba(255, 77, 109, 0.14);
+  --accent: #b9e85c;
+  --accent-soft: rgba(185, 232, 92, 0.16);
   --paper: #161616;
   --shadow-card: 0 0 0 1px var(--hairline);
   color-scheme: dark;
@@ -99,7 +99,7 @@
 html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
-  /* Clears the pill nav (top 20px + 42px pill + 26px) for anything scrolled into view: focus, anchors, j/k. */
+  /* Clears the 48px nav with 40px to spare for anything scrolled into view: focus, anchors, j/k. */
   scroll-padding-top: 88px;
 }
 body {
@@ -414,45 +414,13 @@ code[data-theme*=" "] { background-color: transparent !important; }
 }
 
 
-/* A project write-up is open: the chrome steps back. */
-html[data-write-up-open] nav[aria-label="Main"] {
-  opacity: 0;
-  pointer-events: none;
-}
-nav[aria-label="Main"] { transition: opacity 0.3s; }
-
-/* ------------------------------------------------------------------
-   Colour themes from the left rail. Crimson is the base palette (no attribute);
-   each theme tints the paper and swaps the accent, in light and dark. The
-   accent shades are the readable versions of the named colours (>= 4.5:1 on
-   paper and cards); the rail's swatches show the colours themselves.
-   Generated from one table, so keep them in step.
-   ------------------------------------------------------------------ */
-:root[data-accent="swag-blue"] { --bg: #f2f4fa; --accent: #002fa7; --accent-soft: rgba(0, 47, 167, 0.12); }
-@media (prefers-color-scheme: dark) { :root[data-accent="swag-blue"]:not([data-theme="light"]) { --bg: #08090d; --accent: #8aa8ff; --accent-soft: rgba(138, 168, 255, 0.16); } }
-:root[data-accent="swag-blue"][data-theme="dark"] { --bg: #08090d; --accent: #8aa8ff; --accent-soft: rgba(138, 168, 255, 0.16); }
-:root[data-accent="ubuntu"] { --bg: #f8f3f7; --accent: #77216f; --accent-soft: rgba(119, 33, 111, 0.12); }
-@media (prefers-color-scheme: dark) { :root[data-accent="ubuntu"]:not([data-theme="light"]) { --bg: #0c090c; --accent: #e08fd3; --accent-soft: rgba(224, 143, 211, 0.16); } }
-:root[data-accent="ubuntu"][data-theme="dark"] { --bg: #0c090c; --accent: #e08fd3; --accent-soft: rgba(224, 143, 211, 0.16); }
-:root[data-accent="vader"] { --bg: #f2f3f5; --accent: #111214; --accent-soft: rgba(17, 18, 20, 0.12); }
-@media (prefers-color-scheme: dark) { :root[data-accent="vader"]:not([data-theme="light"]) { --bg: #0a0a0b; --accent: #d9dce1; --accent-soft: rgba(217, 220, 225, 0.16); } }
-:root[data-accent="vader"][data-theme="dark"] { --bg: #0a0a0b; --accent: #d9dce1; --accent-soft: rgba(217, 220, 225, 0.16); }
-:root[data-accent="blonde"] { --bg: #f7f9ec; --accent: #4b6d00; --accent-soft: rgba(75, 109, 0, 0.12); }
-@media (prefers-color-scheme: dark) { :root[data-accent="blonde"]:not([data-theme="light"]) { --bg: #0b0c07; --accent: #b9e85c; --accent-soft: rgba(185, 232, 92, 0.16); } }
-:root[data-accent="blonde"][data-theme="dark"] { --bg: #0b0c07; --accent: #b9e85c; --accent-soft: rgba(185, 232, 92, 0.16); }
-
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } }
 /* Press feedback: controls give a little under the finger. `scale` composes with any tilt or translate. */
 @media (prefers-reduced-motion: no-preference) {
-  .chip, .pill, .nav-item { transition-property: scale, color, background-color, rotate; }
-  .chip:active, .pill:active, .nav-item:active { scale: 0.97; }
+  .chip, .pill { transition-property: scale, color, background-color, rotate; }
+  .chip:active, .pill:active { scale: 0.97; }
 }
-
-/* The crayon box tucks off the left edge behind its ‹ button (ThemeRail). layout.tsx's boot script sets
-   data-crayons before paint, so a box someone hid never flashes in. */
-.crayon-box { transition: transform 300ms var(--ease-out); }
-:root[data-crayons="hidden"] .crayon-box { transform: translateX(-120%); }
 
 /* Things I like: a deck of cards. */
 .deck-card { width: 112px; height: 160px; }
@@ -582,12 +550,7 @@ dialog.zoom > svg { width: min(100%, 1200px); }
 .iv-info .badge { font-family: var(--font-mono); font-size: 11px; font-weight: 400; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 .iv-info .badge.bf { background: color-mix(in srgb, var(--accent) 8%, var(--bg)); color: var(--accent); }
 
-/* ------------------------------------------------------------------
-   Crayon box. Section heads take the theme accent; each list row gets
-   its own crayon mark (post lists only, .crayon-list), cycling through eight pigments. The marks are
-   decoration only, so they need no contrast floor. #wax lives in layout.tsx.
-   ------------------------------------------------------------------ */
-/* Every theme's heads take its accent, vader's black (ink) included: Samit wants them black, not a borrowed crayon. */
+/* Section heads take the accent. */
 main h2:not(.prose *, .paper *, .sr-only) { color: var(--accent); }
 
 /* Page and post titles: Source Sans 3 bold, no underline. */
@@ -597,36 +560,4 @@ main h2:not(.prose *, .paper *, .sr-only) { color: var(--accent); }
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
-}
-.crayon-list > li > a { position: relative; }
-.crayon-list > li > a::before {
-  content: "";
-  position: absolute;
-  left: -26px;
-  top: 24px; /* centre of the title line (12px padding + half a 24px line), on one- and two-line rows alike */
-  width: 16px;
-  height: 7px;
-  border-radius: 3px;
-  background: var(--row);
-  filter: url(#wax);
-  transform: translateY(-50%) rotate(-8deg);
-}
-.crayon-list > li:nth-child(8n + 1) > a { --row: #d9412b; } /* tomato */
-.crayon-list > li:nth-child(8n + 2) > a { --row: #e8a317; } /* marigold */
-.crayon-list > li:nth-child(8n + 3) > a { --row: #3f8f3a; } /* fern */
-.crayon-list > li:nth-child(8n + 4) > a { --row: #1d7fc4; } /* cerulean */
-.crayon-list > li:nth-child(8n + 5) > a { --row: #7a4bc2; } /* violet */
-.crayon-list > li:nth-child(8n + 6) > a { --row: #e2559a; } /* bubblegum */
-.crayon-list > li:nth-child(8n + 7) > a { --row: #b5582f; } /* burnt sienna */
-.crayon-list > li:nth-child(8n + 8) > a { --row: #13897f; } /* teal */
-/* The mark hangs 26px left of the 620px column; below ~700px the gutter is too narrow. */
-@media (max-width: 699px) { .crayon-list > li > a::before { content: none; } }
-/* Hovering a row redraws its mark left to right, like a crayon stroke. */
-@media (prefers-reduced-motion: no-preference) {
-  .crayon-list > li > a:hover::before,
-  .crayon-list > li > a:focus-visible::before { animation: crayon-stroke 220ms var(--ease-out); }
-}
-@keyframes crayon-stroke {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
 }

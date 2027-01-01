@@ -4,19 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Garden, PALETTES } from "./Garden";
 import { WhenNear } from "./WhenNear";
 
-/**
- * Default palettes when the visitor has not picked one: on paper tabebuia, or jacaranda under the two cool pages
- * (ubuntu's lavender, swag-blue's blue-grey), which tabebuia's warm beige clashed with; copper pod in the dark.
- */
-const byName = (name: string) => PALETTES.findIndex((p) => p[0] === name);
-const lightDefault = (accent?: string) => (accent === "ubuntu" || accent === "swag-blue" ? byName("jacaranda") : 0);
-const DARK_DEFAULT = byName("copper pod");
+/** Default palettes when the visitor has not picked one: tabebuia on paper, copper pod in the dark. */
+const LIGHT_DEFAULT = 0;
+const DARK_DEFAULT = PALETTES.findIndex((p) => p[0] === "copper pod");
 
 export function Footer() {
   const [picked, setPicked] = useState<number | null>(null);
   const [dark, setDark] = useState(false);
-  // layout.tsx ships data-accent="blonde", so the first render matches a first visit.
-  const [accent, setAccent] = useState<string | undefined>("blonde");
   const [clearKey, setClearKey] = useState(0);
   const swatches = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -25,16 +19,13 @@ export function Footer() {
       if (saved !== null && Number(saved) >= 0 && Number(saved) < PALETTES.length) setPicked(Number(saved));
     } catch {}
     const html = document.documentElement;
-    const read = () => {
-      setDark(html.dataset.theme === "dark");
-      setAccent(html.dataset.accent);
-    };
+    const read = () => setDark(html.dataset.theme === "dark");
     read();
     const mo = new MutationObserver(read);
-    mo.observe(html, { attributes: true, attributeFilter: ["data-theme", "data-accent"] });
+    mo.observe(html, { attributes: true, attributeFilter: ["data-theme"] });
     return () => mo.disconnect();
   }, []);
-  const palette = picked ?? (dark ? DARK_DEFAULT : lightDefault(accent));
+  const palette = picked ?? (dark ? DARK_DEFAULT : LIGHT_DEFAULT);
   const pickPalette = (i: number) => {
     setPicked(i);
     try {
@@ -64,9 +55,8 @@ export function Footer() {
         </WhenNear>
       </div>
 
-      {/* The page column's width, so the row lines up with the text above. Below xl the corner colour knob
-          (ThemeRail) sits 6-42px above the bottom edge; pb-16 keeps the controls clear of it at the end of the page. */}
-      <div className="mx-auto flex max-w-[620px] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-2 pb-16 xl:pb-6">
+      {/* The page column's width, so the row lines up with the text above. */}
+      <div className="mx-auto flex max-w-[620px] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-2 pb-6">
         <div className="flex flex-wrap items-center gap-2">
           <div
             ref={swatches}

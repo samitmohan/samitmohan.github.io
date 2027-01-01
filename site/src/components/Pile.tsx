@@ -132,6 +132,18 @@ function run(
     draw();
   } else wake();
 
+  // Lights out: the heap jumps and tumbles back down.
+  const jump = (e: Event) => {
+    if ((e as CustomEvent<string>).detail !== "dark" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const { b } of bodies) {
+      M.Sleeping.set(b, false);
+      M.Body.setVelocity(b, { x: (Math.random() - 0.5) * 6, y: -7 - Math.random() * 5 });
+      M.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.25);
+    }
+    wake();
+  };
+  window.addEventListener("themechange", jump);
+
   const at = (e: PointerEvent) => {
     const r = el.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -175,6 +187,7 @@ function run(
   return () => {
     cancelAnimationFrame(raf);
     ro.disconnect();
+    window.removeEventListener("themechange", jump);
     el.removeEventListener("pointerdown", down);
     el.removeEventListener("pointermove", move);
     el.removeEventListener("pointerup", up);

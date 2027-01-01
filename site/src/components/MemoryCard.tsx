@@ -102,8 +102,18 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
             type="button"
             onClick={power}
             aria-label="press circle to start the memory card"
-            className="absolute inset-0 grid place-items-center bg-[#0a1226]"
+            className="group absolute inset-0 flex flex-col items-center justify-center gap-10 bg-[#0a1226]"
           >
+            {/* The saves waiting on the card, dim until the pointer or focus is on the screen. */}
+            <span className="flex gap-4 opacity-35 transition-opacity duration-500 group-hover:opacity-70 group-focus-visible:opacity-70 sm:gap-8" aria-hidden>
+              {trips.map((t) => (
+                <span key={t.title} className="flex flex-col items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={t.frames[0].thumb} alt="" loading="lazy" className="size-[min(110px,24vw)] rounded-[10px] object-cover" />
+                  <span className="ps2-text text-[11px] tracking-[.18em] uppercase">{t.title}</span>
+                </span>
+              ))}
+            </span>
             {/* Only the glyph blinks; the words stay at full contrast. */}
             <span className="ps2-text text-[12px] tracking-[.3em] uppercase">
               press <span className="inline-block animate-[ps2-blink_1.8s_ease-in-out_infinite] text-[#ff6b6b]">◯</span> to start

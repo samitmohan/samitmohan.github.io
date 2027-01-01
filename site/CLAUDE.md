@@ -17,6 +17,14 @@ Next.js static export, deployed by `.github/workflows/pages.yml` on push to `mai
     public/ holds redirect stubs for the old Jekyll post URLs (/tech/..., /fun/..., /goals/..., /projects/,
     /search/) and the live /ask demo. Keep them; inbound links depend on them.
   </constraint>
+  <constraint added="2027-01-01">
+    Same chrome as samitmohan.in (Samit: "whatever changes we did here same there"): a flat 48px nav on solid paper with
+    "samit mohan" (Things), writing, and the disco-ball light switch (DiscoBall.tsx); mirror-ball favicons; a playable
+    404. One accent, green, in :root. Removed, do not bring back: the crayon picker, crayon marks, pill nav and phone
+    colour knob. The footer garden and its palette picker stay.
+    The pile jumps when the lights go out. Section heads on Things are 15px and left-aligned. The gallery's start screen
+    shows the saves dimly. No Sikkim pointer on the front page (Samit: "people can just go to writing").
+  </constraint>
 </user-constraints>
 
 Before calling a change done: `npm run build`, `npx serve out -l 3211`,

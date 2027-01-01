@@ -13,7 +13,7 @@ export function PostList({ posts }: { posts: PostMeta[] }) {
       {[...years].map(([year, list]) => (
         <section key={year} className="mt-12">
           <h2 className="meta">{year}</h2>
-          <ul className="crayon-list mt-2">
+          <ul className="mt-2">
             {list.map((p) => (
               <li key={p.slug}>
                 <Link href={`/blog/${p.slug}`} prefetch={false} className="group grid grid-cols-[1fr_auto] gap-x-4 border-b border-hairline py-3">
