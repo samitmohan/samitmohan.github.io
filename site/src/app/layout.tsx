@@ -23,8 +23,8 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/icon0.png", sizes: "32x32" }, { url: "/icon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" },
 };
 
-// Runs before first paint so a saved theme never flashes the other one.
-const themeBoot = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
+// Runs before first paint, so the theme never flashes: the visitor's own pick if they made one, else their device's setting.
+const themeBoot = `var t;try{t=localStorage.getItem("theme")}catch(e){}if(t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark"`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

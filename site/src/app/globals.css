@@ -442,12 +442,22 @@ code[data-theme*=" "] { background-color: transparent !important; }
 }
 [data-theme="dark"] .burst { visibility: visible; }
 [data-theme="dark"] .burst ~ header .page-title { text-shadow: 0 0 14px rgba(255, 255, 255, 0.55); }
+/* Behind the writing: dim, fixed to the window, and the greys go up so text stays at 4.5:1 or better on the yellow. */
+.burst--reading {
+  position: fixed;
+  height: 100lvh;
+  object-fit: cover;
+  opacity: 0.3;
+  --burst-peak: 0.5;
+  mask: radial-gradient(circle at 50% 42%, #000 var(--burst-r), transparent calc(var(--burst-r) + 260px));
+}
+[data-theme="dark"] main:has(> .burst--reading) { --prose: #e6e6e6; --body: #d6d6d6; --muted: #c8c8c8; color: var(--body); }
 @media (prefers-reduced-motion: no-preference) {
   .burst-go { animation: burst 1.8s var(--ease-out); }
 }
 @keyframes burst {
   from { --burst-r: -260px; }
-  30% { opacity: 1; }
+  30% { opacity: var(--burst-peak, 1); }
 }
 @property --burst-r {
   syntax: "<length>";

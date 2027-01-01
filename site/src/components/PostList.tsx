@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Burst } from "@/components/Burst";
 import { Page } from "@/components/Page";
 import type { PostMeta } from "@/lib/blog";
 
@@ -9,6 +10,7 @@ export function PostList({ posts }: { posts: PostMeta[] }) {
   const trips = posts.filter((p) => p.tags.includes("personal"));
   return (
     <Page>
+      <Burst reading />
       <header>
         <h1 className="page-title">Writing</h1>
       </header>

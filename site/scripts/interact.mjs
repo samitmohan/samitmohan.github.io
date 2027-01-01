@@ -131,6 +131,32 @@ await check("burst: club light behind the pile in the dark only", async (page) =
   expect(core > 200 && corner < 60, `alpha ${core} in the middle, ${corner} in the corner`);
 });
 
+for (const route of ["/blog", "/blog/week-in-goa"])
+  await check(`burst: dim behind ${route} in the dark, and every grey stays readable on it`, async (page) => {
+    await page.goto(base + route, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(2500);
+    const burst = page.locator("canvas.burst--reading");
+    expect(!(await burst.isVisible()), "the burst shows in the light");
+    await page.getByRole("button", { name: "switch light and dark" }).click();
+    await burst.waitFor({ state: "visible", timeout: 3000 });
+    await page.waitForTimeout(2200);
+    const worst = await burst.evaluate((c) => {
+      const lum = (rgb) => rgb.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+      const show = Number(getComputedStyle(c).opacity), bg = [11, 12, 7];
+      // Averaged over 8px rows, as the eye does with the film grain.
+      let top = 0;
+      for (let i = 0; i + 32 <= data.length; i += 32) {
+        const px = [0, 0, 0];
+        for (let n = 0; n < 32; n += 4) for (let k = 0; k < 3; k++) px[k] += ((data[i + n + k] - bg[k]) * (data[i + n + 3] / 255) * show + bg[k]) / 8;
+        top = Math.max(top, lum(px));
+      }
+      const texts = [...document.querySelectorAll("main :is(h1, h2, p, li, a, span, figcaption)")].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && el.checkVisibility());
+      return Math.min(...texts.map((el) => (lum(getComputedStyle(el).color.match(/[\d.]+/g).slice(0, 3).map(Number)) + 0.05) / (top + 0.05)));
+    });
+    expect(worst >= 4.5, `worst contrast ${worst.toFixed(2)}`);
+  });
+
 await check("writing: the trips are stops on one line, newest first", async (page) => {
   await page.goto(base + "/blog", { waitUntil: "domcontentloaded" });
   const stops = await page.locator("main ol a").evaluateAll((as) => as.map((a) => a.getAttribute("href").replace(/\/$/, "")));

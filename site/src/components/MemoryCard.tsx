@@ -135,7 +135,7 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
             aria-pressed={sound}
             aria-label={sound ? "Sound on" : "Sound off"}
             title={sound ? "sound on" : "sound off"}
-            className="ps2-dim absolute top-4 right-4 z-10 flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 font-mono text-[11px] tracking-[.12em] uppercase hover:text-white"
+            className="ps2-dim absolute top-4 right-4 z-10 flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-[11px] tracking-[.12em] uppercase hover:text-white"
           >
             <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
               <path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" />

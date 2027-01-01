@@ -22,7 +22,7 @@ function ring(n: number) {
   };
 }
 
-function paint(canvas: HTMLCanvasElement) {
+function paint(canvas: HTMLCanvasElement, white: number) {
   const w = (canvas.width = Math.min(1400, innerWidth));
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
@@ -37,7 +37,7 @@ function paint(canvas: HTMLCanvasElement) {
       const a = RAYS[k], b = RAYS[(k + 1) % RAYS.length];
       const streak = 0.62 + 0.5 * wide(turn) * (0.5 + 0.7 * fine(turn));
       const reach = 0.36 + 0.36 * wide((turn + 0.37) % 1);
-      const core = Math.exp(-((r / 0.085) ** 2));
+      const core = white * Math.exp(-((r / 0.085) ** 2));
       const light = Math.min(1, Math.exp(-((r / reach) ** 2)) * streak * 1.25 + core * 0.8);
       const grain = (Math.random() + Math.random() - 1) * 0.17; // film grain
       const o = (j * w + i) * 4;
@@ -48,14 +48,17 @@ function paint(canvas: HTMLCanvasElement) {
   ctx.putImageData(img, 0, 0);
 }
 
-/** Lights out: a burst of club light behind the pile, after the Club Kid poster. The light theme never shows it. */
-export function Burst() {
+/**
+ * Lights out: a burst of club light behind the pile, after the Club Kid poster. The light theme never shows it.
+ * `reading` is the dimmer one behind the writing: it stays put while the page scrolls and has no white middle.
+ */
+export function Burst({ reading = false }: { reading?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
     let painted = false;
     const ready = () => {
-      if (!painted) paint(canvas);
+      if (!painted) paint(canvas, reading ? 0 : 1);
       painted = true;
     };
     // Painted once the page is idle, so the first flip does not wait for it.
@@ -72,6 +75,6 @@ export function Burst() {
       clearTimeout(idle);
       removeEventListener("themechange", flipped);
     };
-  }, []);
-  return <canvas ref={ref} className="burst" aria-hidden />;
+  }, [reading]);
+  return <canvas ref={ref} className={reading ? "burst burst--reading" : "burst"} aria-hidden />;
 }

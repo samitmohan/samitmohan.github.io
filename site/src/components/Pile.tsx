@@ -5,12 +5,15 @@ import { useEffect, useRef, useState } from "react";
 
 export type PilePiece = { src: string; thing: string; w: number; h: number; hull: number[][] };
 
+// Fetched as soon as this file runs, not after the page has come alive: the heap is the first thing on the page.
+const matter = typeof window === "undefined" ? undefined : import("matter-js");
+
 /** Column width the piece sizes in pile.json are drawn for; narrower screens scale them down. */
 const FULL = 588;
 
 /**
  * Cut-outs of Samit's things in a heap you can throw around (scripts/pile makes them).
- * matter.js loads when the heap comes near; every piece collides on its convex outline.
+ * Every piece collides on its convex outline.
  * A tap without a drag names the thing under the heap.
  */
 export function Pile({ pieces }: { pieces: PilePiece[] }) {
@@ -22,19 +25,11 @@ export function Pile({ pieces }: { pieces: PilePiece[] }) {
     const el = box.current!;
     let stop = () => {};
     let dead = false;
-    const io = new IntersectionObserver(
-      async (es) => {
-        if (!es.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        const M = (await import("matter-js")).default;
-        if (!dead) stop = run(M, el, imgs.current, pieces, setCaption);
-      },
-      { rootMargin: "200px" },
-    );
-    io.observe(el);
+    matter!.then((m) => {
+      if (!dead) stop = run(m.default, el, imgs.current, pieces, setCaption);
+    });
     return () => {
       dead = true;
-      io.disconnect();
       stop();
     };
   }, [pieces]);
@@ -53,6 +48,7 @@ export function Pile({ pieces }: { pieces: PilePiece[] }) {
             src={p.src}
             alt={p.thing}
             draggable={false}
+            fetchPriority="low" // hidden until the code that moves them is here, so that goes first
             className="absolute top-0 left-0 origin-top-left cursor-grab touch-none select-none active:cursor-grabbing"
             style={{ visibility: "hidden" }}
           />

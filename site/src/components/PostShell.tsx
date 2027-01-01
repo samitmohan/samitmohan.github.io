@@ -1,6 +1,7 @@
 import { preload } from "react-dom";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Burst } from "@/components/Burst";
 import { Page } from "@/components/Page";
 import { PostExtras } from "@/components/PostExtras";
 import { TocRail } from "@/components/TocRail";
@@ -54,6 +55,7 @@ export function PostShell({ post, toc: headings, children }: { post: PostMeta; t
 
   return (
     <Page>
+      <Burst reading />
       {post.math && <link rel="stylesheet" href="/katex/katex.min.css" precedence="default" />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       {toc.length > 0 && <TocRail toc={headings} />}
